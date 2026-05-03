@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+data/*.json
+outputs/images/*
+!outputs/images/.gitkeep
+*.log

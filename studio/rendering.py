@@ -1,0 +1,252 @@
+import html
+import urllib.parse
+from studio.models import ALLOWED_STATUSES
+from studio.storage import get_all_drafts, get_draft
+
+HTML_TEMPLATE = """<!DOCTYPE html>
+<html>
+<head>
+    <title>GemmaStudio</title>
+    <style>
+        body { font-family: sans-serif; margin: 2rem; max-width: 800px; }
+        .draft { border: 1px solid #ccc; padding: 1rem; margin-bottom: 1rem; border-radius: 4px; }
+        .platform-section { border: 1px solid #eee; padding: 1rem; margin-bottom: 1rem; border-radius: 4px; background: #f9f9f9; }
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
+        input[type="text"], input[type="file"], select, textarea { width: 100%; padding: 0.5rem; box-sizing: border-box; }
+        textarea { height: 100px; font-family: inherit; }
+        button, .btn { display: inline-block; padding: 0.5rem 1rem; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 0.9rem;}
+        button:hover, .btn:hover { background: #0056b3; }
+        .btn-success { background: #28a745; }
+        .btn-success:hover { background: #218838; }
+        .btn-secondary { background: #6c757d; }
+        .btn-secondary:hover { background: #5a6268; }
+        .btn-danger { background: #dc3545; }
+        .btn-danger:hover { background: #c82333; }
+        a { text-decoration: none; color: #007bff; }
+        a:hover { text-decoration: underline; }
+        .actions { margin-top: 0.5rem; }
+        pre { white-space: pre-wrap; background: #fff; padding: 1rem; border: 1px solid #ddd; }
+        .hook-variant { margin-bottom: 1rem; padding: 0.5rem; border-left: 3px solid #007bff; background: #fff; }
+        .asset { border: 1px solid #ddd; padding: 1rem; background: #fff; margin-bottom: 1rem; text-align: center; }
+        .asset img { max-width: 100%; height: auto; margin-bottom: 0.5rem; border: 1px solid #eee; }
+    </style>
+    <script>
+        function copyToClipboard(elementId) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            const text = el.innerText || el.textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Copied to clipboard!');
+            }).catch(err => {
+                console.error('Failed to copy: ', err);
+            });
+        }
+    </script>
+</head>
+<body>
+    <h1>GemmaStudio Local Drafts</h1>
+    {content}
+</body>
+</html>
+"""
+
+def render_list():
+    drafts = get_all_drafts()
+    drafts.sort(key=lambda x: x.created_at, reverse=True)
+    
+    content = '<h2>Create New Draft</h2>'
+    content += '<form method="POST" action="/create">'
+    content += '<div class="form-group"><label>Topic</label><input type="text" name="topic" required></div>'
+    content += '<div class="form-group"><label>Content Type</label><select name="content_type"><option value="ai_tool">AI Tool</option><option value="tutorial">Tutorial</option><option value="news">News</option></select></div>'
+    content += '<button type="submit">Create Draft</button>'
+    content += '</form>'
+    
+    content += '<h2>Drafts</h2>'
+    if not drafts:
+        content += '<p>No drafts yet.</p>'
+    for d in drafts:
+        topic_esc = html.escape(d.topic)
+        status_esc = html.escape(d.status)
+        type_esc = html.escape(d.content_type)
+        id_quote = urllib.parse.quote(d.id)
+        asset_count = len(d.assets) if hasattr(d, 'assets') and d.assets else 0
+        
+        content += f'<div class="draft">'
+        content += f'<h3><a href="/draft/{id_quote}">{topic_esc}</a></h3>'
+        content += f'<p>Status: {status_esc} | Type: {type_esc} | Assets: {asset_count}</p>'
+        content += f'<p><small>Created: {d.created_at}</small></p>'
+        content += f'</div>'
+        
+    return HTML_TEMPLATE.replace("{content}", content)
+
+def render_draft(draft_id):
+    d = get_draft(draft_id)
+    if not d:
+        return "Draft not found", 404
+        
+    topic_esc = html.escape(d.topic)
+    id_esc = html.escape(d.id)
+    type_esc = html.escape(d.content_type)
+    
+    telegram_esc = html.escape(d.telegram_text)
+    threads_esc = html.escape(d.threads_text)
+    instagram_esc = html.escape(d.instagram_caption)
+    hashtags_esc = html.escape(" ".join(d.hashtags))
+    alt_text_esc = html.escape(d.alt_text)
+    hooks_text_esc = html.escape("\n".join(d.hook_variants))
+    
+    insta_status = html.escape(d.manual_posting.get('instagram', {}).get('status', 'not_posted'))
+    threads_status = html.escape(d.manual_posting.get('threads', {}).get('status', 'not_posted'))
+
+    content = f'<h2>Draft: {topic_esc}</h2>'
+    content += f'<p><a href="/">&larr; Back to list</a></p>'
+    
+    # Draft metadata and status update
+    content += f'<div class="draft">'
+    content += f'<p><strong>ID:</strong> {id_esc}</p>'
+    content += f'<p><strong>Type:</strong> {type_esc}</p>'
+    content += f'<p><strong>Created:</strong> {d.created_at}</p>'
+    
+    content += '<form method="POST" action="/update_status">'
+    content += f'<input type="hidden" name="draft_id" value="{id_esc}">'
+    content += '<div class="form-group"><label>Status</label>'
+    content += '<select name="status">'
+    for status in ALLOWED_STATUSES:
+        status_esc = html.escape(status)
+        selected = 'selected' if d.status == status else ''
+        content += f'<option value="{status_esc}" {selected}>{status_esc}</option>'
+    content += '</select></div>'
+    content += '<button type="submit">Update Status</button>'
+    content += '</form>'
+    content += '</div>'
+
+    # Assets Section
+    content += '<div class="platform-section">'
+    content += '<h3>Assets</h3>'
+    if not getattr(d, 'assets', []):
+        content += '<p>No assets attached.</p>'
+    else:
+        for asset in d.assets:
+            if isinstance(asset, dict) and asset.get('kind') == 'image':
+                filename_esc = html.escape(asset.get('filename', ''))
+                asset_url = f"/assets/{urllib.parse.quote(d.id)}/{urllib.parse.quote(asset.get('filename', ''))}"
+                download_url = f"/download/{urllib.parse.quote(d.id)}/{urllib.parse.quote(asset.get('filename', ''))}"
+                content += f'<div class="asset">'
+                content += f'<p><strong>{filename_esc}</strong></p>'
+                content += f'<img src="{asset_url}" alt="{filename_esc}" />'
+                content += f'<br><a href="{download_url}" class="btn btn-secondary">Download {filename_esc}</a> '
+                content += f'<form method="POST" action="/delete_asset" style="display:inline;">'
+                content += f'<input type="hidden" name="draft_id" value="{id_esc}">'
+                content += f'<input type="hidden" name="filename" value="{filename_esc}">'
+                content += f'<button type="submit" class="btn btn-danger">Delete</button>'
+                content += f'</form>'
+                content += f'</div>'
+                
+    content += '<h4>Upload Asset</h4>'
+    content += '<form method="POST" action="/upload_asset" enctype="multipart/form-data">'
+    content += f'<input type="hidden" name="draft_id" value="{id_esc}">'
+    content += '<div class="form-group"><input type="file" name="asset_file" accept=".png,.jpg,.jpeg,.webp" required></div>'
+    content += '<button type="submit" class="btn-success">Upload</button>'
+    content += '</form>'
+    content += '</div>'
+
+    # Edit Content Form
+    content += '<div class="platform-section">'
+    content += '<h3>Edit Content</h3>'
+    content += '<form method="POST" action="/update_content">'
+    content += f'<input type="hidden" name="draft_id" value="{id_esc}">'
+    
+    content += '<div class="form-group"><label>Telegram Text</label>'
+    content += f'<textarea name="telegram_text">{telegram_esc}</textarea></div>'
+    
+    content += '<div class="form-group"><label>Threads Text</label>'
+    content += f'<textarea name="threads_text">{threads_esc}</textarea></div>'
+    
+    content += '<div class="form-group"><label>Instagram Caption</label>'
+    content += f'<textarea name="instagram_caption">{instagram_esc}</textarea></div>'
+    
+    content += '<div class="form-group"><label>Hashtags (space-separated)</label>'
+    content += f'<input type="text" name="hashtags" value="{hashtags_esc}"></div>'
+    
+    content += '<div class="form-group"><label>Alt Text</label>'
+    content += f'<textarea name="alt_text">{alt_text_esc}</textarea></div>'
+    
+    content += '<div class="form-group"><label>Hook Variants (one per line)</label>'
+    content += f'<textarea name="hook_variants">{hooks_text_esc}</textarea></div>'
+    
+    content += '<button type="submit" class="btn-success">Save Content</button>'
+    content += '</form>'
+    content += '</div>'
+    
+    # Hooks Section
+    content += '<div class="platform-section">'
+    content += '<h3>Hook Variants</h3>'
+    if not d.hook_variants:
+        content += '<p>No hooks generated.</p>'
+    else:
+        for i, hook in enumerate(d.hook_variants):
+            hook_esc = html.escape(hook)
+            hook_id = f"hook-variant-{i}"
+            content += f'<div class="hook-variant">'
+            content += f'<p id="{hook_id}">{hook_esc}</p>'
+            content += f'<button type="button" onclick="copyToClipboard(\'{hook_id}\')">Copy Hook</button>'
+            content += f'</div>'
+    content += '</div>'
+
+    # Instagram Section
+    content += '<div class="platform-section">'
+    content += '<h3>Instagram</h3>'
+    content += f'<p>Manual Status: <strong>{insta_status}</strong></p>'
+    content += f'<pre id="instagram-text">{instagram_esc}</pre>'
+    content += '<div class="actions">'
+    content += '<button type="button" onclick="copyToClipboard(\'instagram-text\')">Copy Caption</button> '
+    content += '<a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Open Instagram</a> '
+    if insta_status != 'posted_manually':
+        content += f'<form method="POST" action="/mark_posted" style="display:inline;">'
+        content += f'<input type="hidden" name="draft_id" value="{id_esc}">'
+        content += f'<input type="hidden" name="platform" value="instagram">'
+        content += f'<button type="submit" class="btn-success">Mark Posted Manually</button>'
+        content += f'</form>'
+    content += '</div>'
+    content += '</div>'
+
+    # Threads Section
+    content += '<div class="platform-section">'
+    content += '<h3>Threads</h3>'
+    content += f'<p>Manual Status: <strong>{threads_status}</strong></p>'
+    content += f'<pre id="threads-text">{threads_esc}</pre>'
+    content += '<div class="actions">'
+    content += '<button type="button" onclick="copyToClipboard(\'threads-text\')">Copy Threads Text</button> '
+    content += '<a href="https://www.threads.net/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Open Threads</a> '
+    if threads_status != 'posted_manually':
+        content += f'<form method="POST" action="/mark_posted" style="display:inline;">'
+        content += f'<input type="hidden" name="draft_id" value="{id_esc}">'
+        content += f'<input type="hidden" name="platform" value="threads">'
+        content += f'<button type="submit" class="btn-success">Mark Posted Manually</button>'
+        content += f'</form>'
+    content += '</div>'
+    content += '</div>'
+
+    # Telegram Section
+    content += '<div class="platform-section">'
+    content += '<h3>Telegram</h3>'
+    content += f'<pre id="telegram-text">{telegram_esc}</pre>'
+    content += '<div class="actions">'
+    content += '<button type="button" onclick="copyToClipboard(\'telegram-text\')">Copy Telegram Text</button>'
+    content += '</div>'
+    content += '</div>'
+    
+    # Metadata (Hashtags and Alt Text)
+    content += '<div class="platform-section">'
+    content += '<h3>Metadata</h3>'
+    content += '<h4>Hashtags</h4>'
+    content += f'<pre id="hashtags-text">{hashtags_esc}</pre>'
+    content += '<button type="button" onclick="copyToClipboard(\'hashtags-text\')">Copy Hashtags</button>'
+    
+    content += '<h4>Alt Text</h4>'
+    content += f'<pre id="alt-text">{alt_text_esc}</pre>'
+    content += '<button type="button" onclick="copyToClipboard(\'alt-text\')">Copy Alt Text</button>'
+    content += '</div>'
+    
+    return HTML_TEMPLATE.replace("{content}", content), 200

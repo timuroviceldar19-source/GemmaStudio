@@ -11,6 +11,7 @@ from studio.models import Draft
 from studio.storage import get_draft, save_draft, init_storage
 from studio.generator import generate_package
 from studio.rendering import render_list, render_draft
+from studio.exporter import export_draft_package, get_exports_dir, sanitize_export_filename, is_within_directory
 import studio.assets as assets
 
 APP_HOST = os.environ.get("APP_HOST", "127.0.0.1")
@@ -90,6 +91,41 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
             self.serve_asset(path, download=False)
         elif path.startswith('/download/'):
             self.serve_asset(path, download=True)
+        elif path.startswith('/exports/'):
+            filename = path.replace('/exports/', '', 1)
+            unquoted = urllib.parse.unquote(filename)
+            stem, ext = os.path.splitext(unquoted)
+            safe_stem = sanitize_export_filename(stem)
+            if ext.lower() != '.zip' or not safe_stem or safe_stem != stem:
+                self.send_response(404)
+                self.end_headers()
+                return
+                
+            safe_base = get_exports_dir()
+            
+            try:
+                if '\0' in unquoted:
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+
+                target_path = os.path.abspath(os.path.join(safe_base, f"{safe_stem}.zip"))
+                if not is_within_directory(safe_base, target_path) or not os.path.isfile(target_path):
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+            except (ValueError, TypeError):
+                self.send_response(404)
+                self.end_headers()
+                return
+                
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/zip')
+            safe_dl_name = os.path.basename(target_path)
+            self.send_header('Content-Disposition', f'attachment; filename="{safe_dl_name}"')
+            self.end_headers()
+            with open(target_path, 'rb') as f:
+                self.wfile.write(f.read())
         else:
             self.send_response(404)
             self.end_headers()
@@ -263,6 +299,14 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
                         except:
                             pass
                                 
+            self.send_response(303)
+            self.send_header('Location', f'/draft/{urllib.parse.quote(draft_id)}')
+            self.end_headers()
+            
+        elif self.path == '/export_draft':
+            draft_id = params.get('draft_id', [''])[0]
+            if draft_id:
+                export_draft_package(draft_id)
             self.send_response(303)
             self.send_header('Location', f'/draft/{urllib.parse.quote(draft_id)}')
             self.end_headers()

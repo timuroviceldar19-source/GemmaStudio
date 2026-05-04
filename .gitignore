@@ -4,4 +4,6 @@ __pycache__/
 data/*.json
 outputs/images/*
 !outputs/images/.gitkeep
+exports/*
+!exports/.gitkeep
 *.log

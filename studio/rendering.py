@@ -1,7 +1,9 @@
 import html
 import urllib.parse
+import os
 from studio.models import ALLOWED_STATUSES
 from studio.storage import get_all_drafts, get_draft
+from studio.exporter import get_export_path
 
 HTML_TEMPLATE = """<!DOCTYPE html>
 <html>
@@ -117,6 +119,19 @@ def render_draft(draft_id):
     content += '</select></div>'
     content += '<button type="submit" class="btn-success">Update Status</button>'
     content += '</form>'
+    content += '</div>'
+
+    # Export Section
+    content += '<div class="platform-section">'
+    content += '<h3>Export Package</h3>'
+    content += '<form method="POST" action="/export_draft" style="display:inline;">'
+    content += f'<input type="hidden" name="draft_id" value="{id_esc}">'
+    content += '<button type="submit" class="btn-success">Generate Export Package</button>'
+    content += '</form>'
+    
+    export_path = get_export_path(d.id)
+    if export_path and os.path.exists(export_path):
+        content += f' <a href="/exports/{urllib.parse.quote(d.id)}.zip" class="btn btn-secondary">Download Exported Zip</a>'
     content += '</div>'
 
     # Assets Section

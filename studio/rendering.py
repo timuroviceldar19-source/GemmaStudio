@@ -7,64 +7,55 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <html>
 <head>
     <title>GemmaStudio</title>
-    <style>
-        body { font-family: sans-serif; margin: 2rem; max-width: 800px; }
-        .draft { border: 1px solid #ccc; padding: 1rem; margin-bottom: 1rem; border-radius: 4px; }
-        .platform-section { border: 1px solid #eee; padding: 1rem; margin-bottom: 1rem; border-radius: 4px; background: #f9f9f9; }
-        .form-group { margin-bottom: 1rem; }
-        label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
-        input[type="text"], input[type="file"], select, textarea { width: 100%; padding: 0.5rem; box-sizing: border-box; }
-        textarea { height: 100px; font-family: inherit; }
-        button, .btn { display: inline-block; padding: 0.5rem 1rem; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 0.9rem;}
-        button:hover, .btn:hover { background: #0056b3; }
-        .btn-success { background: #28a745; }
-        .btn-success:hover { background: #218838; }
-        .btn-secondary { background: #6c757d; }
-        .btn-secondary:hover { background: #5a6268; }
-        .btn-danger { background: #dc3545; }
-        .btn-danger:hover { background: #c82333; }
-        a { text-decoration: none; color: #007bff; }
-        a:hover { text-decoration: underline; }
-        .actions { margin-top: 0.5rem; }
-        pre { white-space: pre-wrap; background: #fff; padding: 1rem; border: 1px solid #ddd; }
-        .hook-variant { margin-bottom: 1rem; padding: 0.5rem; border-left: 3px solid #007bff; background: #fff; }
-        .asset { border: 1px solid #ddd; padding: 1rem; background: #fff; margin-bottom: 1rem; text-align: center; }
-        .asset img { max-width: 100%; height: auto; margin-bottom: 0.5rem; border: 1px solid #eee; }
-    </style>
-    <script>
-        function copyToClipboard(elementId) {
-            const el = document.getElementById(elementId);
-            if (!el) return;
-            const text = el.innerText || el.textContent;
-            navigator.clipboard.writeText(text).then(() => {
-                alert('Copied to clipboard!');
-            }).catch(err => {
-                console.error('Failed to copy: ', err);
-            });
-        }
-    </script>
+    <link rel="stylesheet" href="/static/app.css">
+    <script src="/static/app.js" defer></script>
 </head>
 <body>
-    <h1>GemmaStudio Local Drafts</h1>
+    <div class="header">
+        <h1>GemmaStudio Local Drafts</h1>
+    </div>
     {content}
 </body>
 </html>
 """
 
-def render_list():
+def render_list(status_filter=None):
     drafts = get_all_drafts()
     drafts.sort(key=lambda x: x.created_at, reverse=True)
     
-    content = '<h2>Create New Draft</h2>'
+    if status_filter:
+        drafts = [d for d in drafts if d.status == status_filter]
+        
+    content = '<div class="platform-section">'
+    content += '<h2>Create New Draft</h2>'
     content += '<form method="POST" action="/create">'
     content += '<div class="form-group"><label>Topic</label><input type="text" name="topic" required></div>'
     content += '<div class="form-group"><label>Content Type</label><select name="content_type"><option value="ai_tool">AI Tool</option><option value="tutorial">Tutorial</option><option value="news">News</option></select></div>'
-    content += '<button type="submit">Create Draft</button>'
+    content += '<button type="submit" class="btn-success">Create Draft</button>'
     content += '</form>'
+    content += '</div>'
     
     content += '<h2>Drafts</h2>'
+    
+    filters = [
+        ("All", None),
+        ("Draft", "draft"),
+        ("Approved", "approved"),
+        ("Ready", "ready"),
+        ("Posted Manually", "posted_manually"),
+        ("Needs Revision", "needs_revision"),
+        ("Archived", "archived")
+    ]
+    
+    content += '<div class="filters">'
+    for label, val in filters:
+        active_class = 'active' if status_filter == val or (val is None and not status_filter) else ''
+        href = f'/?status={urllib.parse.quote(val)}' if val else '/'
+        content += f'<a href="{href}" class="{active_class}">{label}</a>'
+    content += '</div>'
+
     if not drafts:
-        content += '<p>No drafts yet.</p>'
+        content += '<p>No drafts found.</p>'
     for d in drafts:
         topic_esc = html.escape(d.topic)
         status_esc = html.escape(d.status)
@@ -72,10 +63,17 @@ def render_list():
         id_quote = urllib.parse.quote(d.id)
         asset_count = len(d.assets) if hasattr(d, 'assets') and d.assets else 0
         
-        content += f'<div class="draft">'
+        content += f'<div class="draft-list-item">'
+        content += f'<div class="draft-info">'
         content += f'<h3><a href="/draft/{id_quote}">{topic_esc}</a></h3>'
-        content += f'<p>Status: {status_esc} | Type: {type_esc} | Assets: {asset_count}</p>'
-        content += f'<p><small>Created: {d.created_at}</small></p>'
+        content += f'<div class="draft-meta">'
+        content += f'<span class="badge badge-status">{status_esc}</span>'
+        content += f'<span class="badge badge-type">{type_esc}</span>'
+        if asset_count > 0:
+            content += f'<span class="badge badge-assets">{asset_count} Asset(s)</span>'
+        content += f'</div>'
+        content += f'<div class="draft-created">Created: {d.created_at}</div>'
+        content += f'</div>'
         content += f'</div>'
         
     return HTML_TEMPLATE.replace("{content}", content)
@@ -105,8 +103,8 @@ def render_draft(draft_id):
     # Draft metadata and status update
     content += f'<div class="draft">'
     content += f'<p><strong>ID:</strong> {id_esc}</p>'
-    content += f'<p><strong>Type:</strong> {type_esc}</p>'
-    content += f'<p><strong>Created:</strong> {d.created_at}</p>'
+    content += f'<p><strong>Type:</strong> <span class="badge badge-type">{type_esc}</span></p>'
+    content += f'<p><strong>Created:</strong> <span class="draft-created">{d.created_at}</span></p>'
     
     content += '<form method="POST" action="/update_status">'
     content += f'<input type="hidden" name="draft_id" value="{id_esc}">'
@@ -117,7 +115,7 @@ def render_draft(draft_id):
         selected = 'selected' if d.status == status else ''
         content += f'<option value="{status_esc}" {selected}>{status_esc}</option>'
     content += '</select></div>'
-    content += '<button type="submit">Update Status</button>'
+    content += '<button type="submit" class="btn-success">Update Status</button>'
     content += '</form>'
     content += '</div>'
 
@@ -190,17 +188,17 @@ def render_draft(draft_id):
             hook_id = f"hook-variant-{i}"
             content += f'<div class="hook-variant">'
             content += f'<p id="{hook_id}">{hook_esc}</p>'
-            content += f'<button type="button" onclick="copyToClipboard(\'{hook_id}\')">Copy Hook</button>'
+            content += f'<button type="button" class="btn" onclick="copyToClipboard(\'{hook_id}\')">Copy Hook</button>'
             content += f'</div>'
     content += '</div>'
 
     # Instagram Section
     content += '<div class="platform-section">'
     content += '<h3>Instagram</h3>'
-    content += f'<p>Manual Status: <strong>{insta_status}</strong></p>'
+    content += f'<p>Manual Status: <span class="badge badge-status">{insta_status}</span></p>'
     content += f'<pre id="instagram-text">{instagram_esc}</pre>'
     content += '<div class="actions">'
-    content += '<button type="button" onclick="copyToClipboard(\'instagram-text\')">Copy Caption</button> '
+    content += '<button type="button" class="btn" onclick="copyToClipboard(\'instagram-text\')">Copy Caption</button> '
     content += '<a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Open Instagram</a> '
     if insta_status != 'posted_manually':
         content += f'<form method="POST" action="/mark_posted" style="display:inline;">'
@@ -214,10 +212,10 @@ def render_draft(draft_id):
     # Threads Section
     content += '<div class="platform-section">'
     content += '<h3>Threads</h3>'
-    content += f'<p>Manual Status: <strong>{threads_status}</strong></p>'
+    content += f'<p>Manual Status: <span class="badge badge-status">{threads_status}</span></p>'
     content += f'<pre id="threads-text">{threads_esc}</pre>'
     content += '<div class="actions">'
-    content += '<button type="button" onclick="copyToClipboard(\'threads-text\')">Copy Threads Text</button> '
+    content += '<button type="button" class="btn" onclick="copyToClipboard(\'threads-text\')">Copy Threads Text</button> '
     content += '<a href="https://www.threads.net/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Open Threads</a> '
     if threads_status != 'posted_manually':
         content += f'<form method="POST" action="/mark_posted" style="display:inline;">'
@@ -233,7 +231,7 @@ def render_draft(draft_id):
     content += '<h3>Telegram</h3>'
     content += f'<pre id="telegram-text">{telegram_esc}</pre>'
     content += '<div class="actions">'
-    content += '<button type="button" onclick="copyToClipboard(\'telegram-text\')">Copy Telegram Text</button>'
+    content += '<button type="button" class="btn" onclick="copyToClipboard(\'telegram-text\')">Copy Telegram Text</button>'
     content += '</div>'
     content += '</div>'
     
@@ -242,11 +240,11 @@ def render_draft(draft_id):
     content += '<h3>Metadata</h3>'
     content += '<h4>Hashtags</h4>'
     content += f'<pre id="hashtags-text">{hashtags_esc}</pre>'
-    content += '<button type="button" onclick="copyToClipboard(\'hashtags-text\')">Copy Hashtags</button>'
+    content += '<button type="button" class="btn" onclick="copyToClipboard(\'hashtags-text\')">Copy Hashtags</button>'
     
     content += '<h4>Alt Text</h4>'
     content += f'<pre id="alt-text">{alt_text_esc}</pre>'
-    content += '<button type="button" onclick="copyToClipboard(\'alt-text\')">Copy Alt Text</button>'
+    content += '<button type="button" class="btn" onclick="copyToClipboard(\'alt-text\')">Copy Alt Text</button>'
     content += '</div>'
     
     return HTML_TEMPLATE.replace("{content}", content), 200

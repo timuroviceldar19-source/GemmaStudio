@@ -45,23 +45,51 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(f.read())
             
     def do_GET(self):
-        if self.path == '/':
+        parsed_url = urllib.parse.urlparse(self.path)
+        path = parsed_url.path
+        
+        if path == '/':
+            qs = urllib.parse.parse_qs(parsed_url.query)
+            status_filter = qs.get('status', [None])[0]
             self.send_response(200)
             self.send_header('Content-type', 'text/html; charset=utf-8')
             self.end_headers()
-            self.wfile.write(render_list().encode('utf-8'))
-        elif self.path.startswith('/draft/'):
-            draft_id = urllib.parse.unquote(self.path.split('/draft/')[-1])
+            self.wfile.write(render_list(status_filter=status_filter).encode('utf-8'))
+        elif path.startswith('/static/'):
+            filename = path.replace('/static/', '', 1)
+            safe_base = os.path.abspath('static')
+            target_path = os.path.abspath(os.path.join(safe_base, urllib.parse.unquote(filename)))
+            
+            if os.path.commonpath([safe_base, target_path]) != safe_base or not os.path.isfile(target_path):
+                self.send_response(404)
+                self.end_headers()
+                return
+                
+            self.send_response(200)
+            ext = os.path.splitext(target_path)[1].lower()
+            if ext == '.css':
+                content_type = 'text/css'
+            elif ext == '.js':
+                content_type = 'application/javascript'
+            else:
+                content_type = mimetypes.types_map.get(ext, 'application/octet-stream')
+            
+            self.send_header('Content-Type', content_type)
+            self.end_headers()
+            with open(target_path, 'rb') as f:
+                self.wfile.write(f.read())
+        elif path.startswith('/draft/'):
+            draft_id = urllib.parse.unquote(path.split('/draft/')[-1])
             html_res, code = render_draft(draft_id)
             self.send_response(code)
             self.send_header('Content-type', 'text/html; charset=utf-8')
             self.end_headers()
             if isinstance(html_res, str):
                 self.wfile.write(html_res.encode('utf-8'))
-        elif self.path.startswith('/assets/'):
-            self.serve_asset(self.path, download=False)
-        elif self.path.startswith('/download/'):
-            self.serve_asset(self.path, download=True)
+        elif path.startswith('/assets/'):
+            self.serve_asset(path, download=False)
+        elif path.startswith('/download/'):
+            self.serve_asset(path, download=True)
         else:
             self.send_response(404)
             self.end_headers()

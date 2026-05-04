@@ -34,9 +34,20 @@ pre { white-space: pre-wrap; background: #fff; padding: 1rem; border: 1px solid 
 .filters a { padding: 0.4rem 0.8rem; border-radius: 16px; background: #e9ecef; color: #495057; font-size: 0.9rem; text-decoration: none; border: 1px solid transparent; }
 .filters a:hover { background: #dee2e6; }
 .filters a.active { background: #007bff; color: white; }
+.search-form { display: grid; grid-template-columns: minmax(180px, 1fr) 160px auto auto; gap: 0.5rem; align-items: center; margin: 0 0 1rem 0; }
+.search-form input[type="text"], .search-form select { margin: 0; }
+.summary-strip { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 0.75rem; margin: 0 0 1rem 0; }
+.summary-strip div { border: 1px solid #eee; border-radius: 6px; padding: 0.75rem; background: #fff; }
+.summary-strip strong { display: block; color: #222; font-size: 1.25rem; line-height: 1.2; }
+.summary-strip span { display: block; color: #6c757d; font-size: 0.8rem; text-transform: uppercase; margin-top: 0.25rem; }
 
 /* Compact Draft List */
 .draft-list-item { display: flex; justify-content: space-between; align-items: flex-start; border: 1px solid #eee; padding: 1rem; margin-bottom: 0.5rem; border-radius: 4px; background: #fff; flex-wrap: wrap; gap: 1rem; }
 .draft-info h3 { margin: 0 0 0.5rem 0; font-size: 1.1rem; }
 .draft-meta { font-size: 0.85rem; color: #666; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .draft-created { font-size: 0.8rem; color: #999; margin-top: 0.5rem; }
+
+@media (max-width: 720px) {
+    .search-form { grid-template-columns: 1fr; }
+    .summary-strip { grid-template-columns: repeat(2, minmax(120px, 1fr)); }
+}

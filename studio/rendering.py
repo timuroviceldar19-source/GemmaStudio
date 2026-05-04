@@ -4,6 +4,7 @@ import os
 from studio.models import ALLOWED_STATUSES
 from studio.storage import get_all_drafts, get_draft
 from studio.exporter import get_export_path
+from studio.draft_filters import filter_drafts, summarize_drafts
 
 HTML_TEMPLATE = """<!DOCTYPE html>
 <html>
@@ -21,12 +22,41 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 </html>
 """
 
-def render_list(status_filter=None):
-    drafts = get_all_drafts()
-    drafts.sort(key=lambda x: x.created_at, reverse=True)
-    
+CONTENT_TYPE_FILTERS = [
+    ("All Types", None),
+    ("AI Tool", "ai_tool"),
+    ("Tutorial", "tutorial"),
+    ("News", "news"),
+]
+
+
+def build_filter_url(status_filter=None, content_type_filter=None, query=None):
+    params = {}
     if status_filter:
-        drafts = [d for d in drafts if d.status == status_filter]
+        params["status"] = status_filter
+    if content_type_filter:
+        params["content_type"] = content_type_filter
+    if query:
+        params["q"] = query
+    encoded = urllib.parse.urlencode(params)
+    return f"/?{encoded}" if encoded else "/"
+
+
+def render_summary(summary, filtered_count):
+    content = '<div class="summary-strip">'
+    content += f'<div><strong>{summary["total"]}</strong><span>Total Drafts</span></div>'
+    content += f'<div><strong>{filtered_count}</strong><span>Visible</span></div>'
+    content += f'<div><strong>{summary["assets"]}</strong><span>Assets</span></div>'
+    content += f'<div><strong>{summary["by_status"].get("posted_manually", 0)}</strong><span>Posted Manually</span></div>'
+    content += '</div>'
+    return content
+
+
+def render_list(status_filter=None, content_type_filter=None, query=None):
+    all_drafts = get_all_drafts()
+    all_drafts.sort(key=lambda x: x.created_at, reverse=True)
+    drafts = filter_drafts(all_drafts, status_filter=status_filter, content_type_filter=content_type_filter, query=query)
+    summary = summarize_drafts(all_drafts)
         
     content = '<div class="platform-section">'
     content += '<h2>Create New Draft</h2>'
@@ -38,6 +68,24 @@ def render_list(status_filter=None):
     content += '</div>'
     
     content += '<h2>Drafts</h2>'
+    content += render_summary(summary, len(drafts))
+    
+    query_esc = html.escape(query or "")
+    status_value_esc = html.escape(status_filter or "")
+    content += '<form method="GET" action="/" class="search-form">'
+    content += f'<input type="text" name="q" value="{query_esc}" placeholder="Search drafts">'
+    content += '<select name="content_type">'
+    for label, val in CONTENT_TYPE_FILTERS:
+        value_esc = html.escape(val or "")
+        selected = 'selected' if content_type_filter == val else ''
+        content += f'<option value="{value_esc}" {selected}>{html.escape(label)}</option>'
+    content += '</select>'
+    if status_filter:
+        content += f'<input type="hidden" name="status" value="{status_value_esc}">'
+    content += '<button type="submit" class="btn">Search</button>'
+    if status_filter or content_type_filter or query:
+        content += '<a href="/" class="btn btn-secondary">Clear</a>'
+    content += '</form>'
     
     filters = [
         ("All", None),
@@ -52,7 +100,7 @@ def render_list(status_filter=None):
     content += '<div class="filters">'
     for label, val in filters:
         active_class = 'active' if status_filter == val or (val is None and not status_filter) else ''
-        href = f'/?status={urllib.parse.quote(val)}' if val else '/'
+        href = build_filter_url(status_filter=val, content_type_filter=content_type_filter, query=query)
         content += f'<a href="{href}" class="{active_class}">{label}</a>'
     content += '</div>'
 

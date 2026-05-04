@@ -22,6 +22,8 @@ GemmaStudio does not auto-post to Instagram or Threads. It generates ready-to-us
 - **Manual Posting Workflow**: Integrated links to platforms and a "Mark Posted" status tracker.
 - **Copy to Clipboard**: Quick copy buttons for all generated texts and hook variants.
 - **Local History**: All data and assets are stored locally in the workspace.
+- **Search & Filters**: Filter drafts by status, content type, and keyword from the dashboard.
+- **Local Export**: Generate a safe zip package for each draft with copy, metadata, and attached assets.
 - **Unit Tests**: Core logic covered by standard-library `unittest` suite.
 
 ## Getting Started

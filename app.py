@@ -52,10 +52,16 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
         if path == '/':
             qs = urllib.parse.parse_qs(parsed_url.query)
             status_filter = qs.get('status', [None])[0]
+            content_type_filter = qs.get('content_type', [None])[0]
+            query = qs.get('q', [None])[0]
             self.send_response(200)
             self.send_header('Content-type', 'text/html; charset=utf-8')
             self.end_headers()
-            self.wfile.write(render_list(status_filter=status_filter).encode('utf-8'))
+            self.wfile.write(render_list(
+                status_filter=status_filter,
+                content_type_filter=content_type_filter,
+                query=query,
+            ).encode('utf-8'))
         elif path.startswith('/static/'):
             filename = path.replace('/static/', '', 1)
             safe_base = os.path.abspath('static')

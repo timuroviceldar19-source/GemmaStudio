@@ -1,59 +1,109 @@
 # Roadmap
 
-## Milestone 0 - Product Contract
+## Completed
 
-- Define product promise.
-- Define safety boundary.
-- Define MVP acceptance criteria.
-- Define architecture.
+### Milestone 0 - Product Contract
 
-Exit criteria:
+- Product promise.
+- Safety boundary.
+- MVP acceptance criteria.
+- Architecture notes.
 
-- README, PRODUCT, ARCHITECTURE, and SECURITY docs exist.
-
-## Milestone 1 - Local Draft Studio
+### Milestone 1 - Local Draft Studio
 
 - Local web UI.
-- Create draft package.
-- Save drafts to local JSON.
-- List draft history.
-- View one draft.
-- Change draft status.
+- Draft creation.
+- Local JSON persistence.
+- Draft list and detail views.
+- Status updates.
 
-Exit criteria:
+### Milestone 2 - Manual Publishing Package UX
 
-- User can create and reopen a draft after restarting the app.
+- Copy buttons for platform text.
+- Official Instagram and Threads links.
+- Manual posted status tracking.
+- No Meta publishing API calls.
 
-## Milestone 2 - Publishing Package UX
+### Milestone 3 - Deterministic Generation And Editing
 
-- Copy buttons for platform texts.
-- Download links for generated assets.
-- Open Instagram and Threads buttons.
-- Manual posted confirmation.
-
-Exit criteria:
-
-- User can publish manually using only the package screen.
-
-## Milestone 3 - Generation Quality
-
-- Structured generator.
+- Structured deterministic generator.
+- Content types for AI tools, tutorials, and news.
 - Hook variants.
 - Hashtags.
 - Alt text.
-- Basic image or carousel asset generation.
+- Editable generated fields.
 
-Exit criteria:
+### Milestone 4 - Asset Management
 
-- One topic produces a complete package with no empty required fields.
+- Local image upload.
+- Preview and download.
+- Duplicate filename handling.
+- Asset deletion.
+- Path containment checks.
 
-## Milestone 4 - Review And Analytics
+### Milestone 5 - Refactor And Tests
 
-- Revision notes.
+- Rendering helpers.
+- Asset helpers.
+- Core unittest suite.
+
+### Milestone 6 - Git And Project Hygiene
+
+- Git repository initialized.
+- Local state ignored.
+- Standard-library requirements documented.
+
+### Milestone 7 - Dashboard UI
+
+- Static CSS and JavaScript.
+- Compact draft cards.
+- Status badges.
 - Status filters.
-- Manual performance fields.
-- Simple insights by content type and hook.
 
-Exit criteria:
+### Milestone 8 - Safe Local Export
 
-- User can learn which content packages performed best without direct Meta integration.
+- Per-draft zip export.
+- Metadata export.
+- Asset inclusion.
+- Windows path handling hardening.
+
+### Milestone 9 - Demo Readiness
+
+- Dashboard search.
+- Content type filters.
+- Summary metrics.
+- Idempotent demo draft seeding.
+
+### Milestone 10 - Release Polish
+
+- Changelog.
+- Demo script.
+- Portfolio case study.
+- Release-ready README.
+
+## Next
+
+### Milestone 11 - Review Notes And Quality Checklist
+
+- Add per-draft notes.
+- Add content quality checklist fields.
+- Track revision decisions without platform integrations.
+
+### Milestone 12 - Local Insights
+
+- Add simple local analytics by content type, status, and posting state.
+- Keep data local.
+- Avoid any Meta scraping or automated metrics collection.
+
+### Milestone 13 - Python 3.13 Compatibility
+
+- Replace deprecated `cgi.FieldStorage`.
+- Keep standard-library-only behavior if practical.
+- Add multipart parser tests.
+
+## Long-Term Options
+
+- SQLite storage if local draft history grows large.
+- Optional LLM provider abstraction for generation quality.
+- Screenshot or GIF assets for the README.
+- Export bundle variants for client handoff.

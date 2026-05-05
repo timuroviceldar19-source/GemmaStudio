@@ -1,55 +1,114 @@
 # GemmaStudio
 
-GemmaStudio is a Meta-safe AI Content Studio for preparing social media publication packages locally.
+GemmaStudio is a Meta-safe local content studio for preparing social media publication packages without automating Instagram or Threads.
 
-GemmaStudio does not auto-post to Instagram or Threads. It generates ready-to-use content packages that a human reviews, copies, downloads, and publishes manually.
+It helps a creator generate, review, edit, export, and manually publish content while keeping platform-risky actions outside the application.
 
-## Safety Boundaries & Non-Goals
+## Why This Exists
 
-- No Instagram or Threads auto-posting.
-- No browser automation (Selenium, Playwright, etc.).
-- No cookie or session storage.
-- No Meta access tokens or API calls for publishing.
-- No AI API calls in the current deterministic generator.
-- Standard library only.
+Meta platforms can be strict about automated posting, browser automation, cookies, and fake user behavior. GemmaStudio deliberately avoids those paths. It automates content preparation, not publication.
 
-## Current Features
+## Safety Boundaries
 
-- **Create Drafts**: Generate deterministic content packages based on topic and type.
-- **Edit Content**: Manually refine generated Telegram posts, Threads posts, and Instagram captions.
-- **Asset Management**: Attach, preview, download, and delete image assets for each draft.
-- **Collision Protection**: Automatic unique filename generation for uploaded assets.
-- **Manual Posting Workflow**: Integrated links to platforms and a "Mark Posted" status tracker.
-- **Copy to Clipboard**: Quick copy buttons for all generated texts and hook variants.
-- **Local History**: All data and assets are stored locally in the workspace.
-- **Search & Filters**: Filter drafts by status, content type, and keyword from the dashboard.
-- **Local Export**: Generate a safe zip package for each draft with copy, metadata, and attached assets.
-- **Demo Drafts**: Seed repeatable local sample drafts for quick portfolio walkthroughs.
-- **Unit Tests**: Core logic covered by standard-library `unittest` suite.
+GemmaStudio does not implement:
 
-## Getting Started
+- Instagram or Threads auto-posting.
+- Meta publishing API calls.
+- Browser automation for posting.
+- Cookie or session storage.
+- Hidden background publishing jobs.
+- Real access tokens or API secrets.
 
-### Run the App
+Allowed actions:
+
+- Copy generated text to clipboard.
+- Open official Instagram and Threads URLs.
+- Attach and download local image assets.
+- Mark a draft as posted manually after the user publishes outside the app.
+
+## Features
+
+- Create deterministic draft packages by topic and content type.
+- Edit Telegram text, Threads text, Instagram caption, hashtags, alt text, and hooks.
+- Attach, preview, download, and delete local image assets.
+- Track manual posting status for Instagram and Threads.
+- Filter drafts by status, content type, and keyword.
+- Seed repeatable demo drafts for quick walkthroughs.
+- Export a draft as a safe local zip package.
+- Persist local data with atomic JSON writes.
+- Run entirely on the Python standard library.
+
+## Quick Start
 
 ```powershell
 python app.py
 ```
-Access the studio at: `http://127.0.0.1:8765`
 
-### Run Tests
+Open:
+
+```text
+http://127.0.0.1:8765
+```
+
+Run tests:
 
 ```powershell
 python -m unittest discover
 ```
 
+No `pip install` step is required for the MVP.
+
 ## Demo Flow
 
 1. Start the app with `python app.py`.
 2. Open `http://127.0.0.1:8765`.
-3. Click **Load Demo Drafts** to create three local sample drafts.
-4. Open a demo draft, copy platform text, mark Instagram or Threads as posted manually, and generate an export package.
-5. Download the zip to review `telegram.txt`, `threads.txt`, `instagram_caption.txt`, `hashtags.txt`, `alt_text.txt`, `hooks.txt`, and `metadata.json`.
+3. Click **Load Demo Drafts**.
+4. Search for `demo`.
+5. Open `AI Reels Script Assistant`.
+6. Copy one platform text block.
+7. Mark Instagram or Threads as posted manually.
+8. Generate an export package.
+9. Download the zip and inspect the text files plus `metadata.json`.
 
-## Security
+A scripted walkthrough is available in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
-GemmaStudio prioritizes platform safety. It is designed as a local preparation tool to avoid account flags associated with automated behavior.
+## Architecture
+
+```text
+app.py                  Local HTTP server and route orchestration
+studio/models.py        Draft model and statuses
+studio/storage.py       Atomic local JSON persistence
+studio/generator.py     Deterministic package generation
+studio/rendering.py     HTML rendering
+studio/assets.py        Local image asset path safety
+studio/exporter.py      Safe zip export generation
+studio/draft_filters.py Dashboard search and summaries
+studio/demo.py          Idempotent demo draft seeding
+static/                 CSS and clipboard JavaScript
+tests/                  Standard-library unittest coverage
+```
+
+More detail is in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Documentation
+
+- [PRODUCT.md](PRODUCT.md) - product contract and MVP acceptance criteria.
+- [SECURITY.md](SECURITY.md) - platform safety boundary.
+- [ARCHITECTURE.md](ARCHITECTURE.md) - system structure and layers.
+- [ROADMAP.md](ROADMAP.md) - milestone direction.
+- [CHANGELOG.md](CHANGELOG.md) - release history.
+- [docs/CASE_STUDY.md](docs/CASE_STUDY.md) - portfolio case study.
+
+## Local State
+
+The following are local runtime artifacts and are intentionally ignored by git:
+
+- `data/*.json`
+- `outputs/images/*`
+- `exports/*.zip`
+- `*.log`
+- `__pycache__/`
+
+## Current Status
+
+GemmaStudio is a local MVP. It is suitable for a portfolio demo, local workflow testing, and continued iteration on generation quality, analytics, and presentation. It is not a hosted multi-user service.

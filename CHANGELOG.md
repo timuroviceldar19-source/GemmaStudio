@@ -1,0 +1,55 @@
+# Changelog
+
+All notable changes to GemmaStudio are documented here.
+
+## 0.4.0 - 2026-05-05
+
+### Added
+
+- Demo draft seeding through the local dashboard.
+- Repeatable demo package examples for AI tools, tutorials, and news.
+- Unit tests for demo draft generation and idempotent seeding.
+- Portfolio documentation and demo script.
+
+### Changed
+
+- README now presents the project as a release-ready local MVP.
+
+## 0.3.0 - 2026-05-04
+
+### Added
+
+- Dashboard search by keyword.
+- Dashboard filtering by status and content type.
+- Summary metrics for total drafts, visible drafts, assets, and manual posting count.
+- Unit tests for draft filtering and summary logic.
+
+## 0.2.0 - 2026-05-04
+
+### Added
+
+- Safe local draft export as zip packages.
+- Exported package files: `telegram.txt`, `threads.txt`, `instagram_caption.txt`, `hashtags.txt`, `alt_text.txt`, `hooks.txt`, and `metadata.json`.
+- Asset inclusion inside exported zip packages.
+- Export filename sanitization and Windows path containment hardening.
+- Unit tests for export generation and path safety.
+
+## 0.1.0 - 2026-05-03
+
+### Added
+
+- Local Python standard-library web server.
+- Draft creation, listing, detail view, status updates, and JSON persistence.
+- Deterministic content generation for AI tool, tutorial, and news content types.
+- Editable package fields.
+- Manual posting workflow for Instagram and Threads.
+- Image asset upload, preview, download, duplicate filename handling, and deletion.
+- Static CSS and JavaScript extraction.
+- Initial unittest coverage for generator, storage, validators, assets, and exporter foundations.
+
+### Security
+
+- Bound local server to `127.0.0.1` by default.
+- Escaped user content in rendered HTML.
+- Replaced timestamp-based draft IDs with UUID-backed draft IDs.
+- Ignored local data, generated assets, exports, logs, and `.env`.

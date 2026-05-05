@@ -96,6 +96,8 @@ Current behavior:
 
 - `deterministic` is the default provider and requires no network or key.
 - `llm` is optional and reads configuration from environment variables or local `.env`.
+- `LLM_PROVIDER` resolves OpenAI-compatible endpoint presets for OpenAI, Groq, and OpenRouter.
+- `LLM_PROVIDER=custom` uses `LLM_API_URL`.
 - generated packages are validated before saving drafts.
 - failed generation returns an error instead of persisting empty content.
 

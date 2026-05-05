@@ -4,6 +4,7 @@ import urllib.request
 
 from studio.config import get_config_value
 from studio.content_validation import validate_generated_package
+from studio.llm_presets import normalize_llm_provider, resolve_llm_api_url
 
 
 class LLMGenerationError(Exception):
@@ -77,19 +78,23 @@ def extract_message_content(response_data):
 
 def generate_with_llm(topic, content_type, opener=None):
     api_key = get_config_value("LLM_API_KEY")
-    api_url = get_config_value("LLM_API_URL")
+    provider = normalize_llm_provider(get_config_value("LLM_PROVIDER", "custom"))
+    api_url = resolve_llm_api_url(provider, get_config_value("LLM_API_URL"))
     model = get_config_value("LLM_MODEL")
     try:
         timeout = int(get_config_value("LLM_TIMEOUT_SECONDS", "30"))
     except ValueError:
         timeout = 30
 
+    missing = []
     if not api_key:
-        raise LLMGenerationError("LLM_API_KEY is not set.")
+        missing.append("LLM_API_KEY")
     if not api_url:
-        raise LLMGenerationError("LLM_API_URL is not set.")
+        missing.append("LLM_API_URL")
     if not model:
-        raise LLMGenerationError("LLM_MODEL is not set.")
+        missing.append("LLM_MODEL")
+    if missing:
+        raise LLMGenerationError("Missing LLM configuration: " + ", ".join(missing) + ".")
 
     payload = {
         "model": model,

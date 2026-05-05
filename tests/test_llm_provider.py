@@ -37,7 +37,7 @@ class TestLLMProvider(unittest.TestCase):
 
     def test_generate_with_llm_requires_configuration(self):
         with patch.dict(os.environ, {}, clear=True):
-            with self.assertRaises(LLMGenerationError):
+            with self.assertRaisesRegex(LLMGenerationError, "LLM_API_KEY"):
                 generate_with_llm("Topic", "news", opener=lambda request, timeout: None)
 
     def test_generate_with_llm_parses_chat_response(self):
@@ -60,6 +60,7 @@ class TestLLMProvider(unittest.TestCase):
             return FakeResponse(response_payload)
 
         with patch.dict(os.environ, {
+            "LLM_PROVIDER": "custom",
             "LLM_API_KEY": "test-key",
             "LLM_API_URL": "https://example.test/generate",
             "LLM_MODEL": "test-model",
@@ -72,12 +73,30 @@ class TestLLMProvider(unittest.TestCase):
         self.assertEqual(captured["timeout"], 7)
         self.assertEqual(captured["auth"], "Bearer test-key")
 
+    def test_generate_with_llm_uses_provider_preset_url(self):
+        response_payload = {"choices": [{"message": {"content": json.dumps(VALID_PACKAGE)}}]}
+        captured = {}
+
+        def fake_opener(request, timeout):
+            captured["url"] = request.full_url
+            return FakeResponse(response_payload)
+
+        with patch.dict(os.environ, {
+            "LLM_PROVIDER": "groq",
+            "LLM_API_KEY": "test-key",
+            "LLM_MODEL": "test-model",
+        }, clear=True):
+            generate_with_llm("Topic", "news", opener=fake_opener)
+
+        self.assertEqual(captured["url"], "https://api.groq.com/openai/v1/chat/completions")
+
     def test_generate_with_llm_rejects_empty_content(self):
         invalid_package = dict(VALID_PACKAGE)
         invalid_package["telegram_text"] = ""
         response_payload = {"choices": [{"message": {"content": json.dumps(invalid_package)}}]}
 
         with patch.dict(os.environ, {
+            "LLM_PROVIDER": "custom",
             "LLM_API_KEY": "test-key",
             "LLM_API_URL": "https://example.test/generate",
             "LLM_MODEL": "test-model",

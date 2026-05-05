@@ -2,6 +2,14 @@
 
 All notable changes to GemmaStudio are documented here.
 
+## 0.5.1 - 2026-05-05
+
+### Added
+
+- LLM provider presets for OpenAI, Groq, and OpenRouter.
+- `LLM_PROVIDER=custom` mode for custom OpenAI-compatible chat endpoints.
+- Tests for provider URL resolution and preset request routing.
+
 ## 0.5.0 - 2026-05-05
 
 ### Added

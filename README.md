@@ -71,13 +71,27 @@ To enable LLM generation, configure environment variables or a local ignored `.e
 
 ```text
 GEMMASTUDIO_GENERATOR=llm
+LLM_PROVIDER=openai
 LLM_API_KEY=
-LLM_API_URL=
 LLM_MODEL=
 LLM_TIMEOUT_SECONDS=30
 ```
 
-`LLM_API_URL` should point to a chat-style JSON endpoint compatible with the request format used by `studio/llm_provider.py`.
+Supported provider presets:
+
+- `openai` -> `https://api.openai.com/v1/chat/completions`
+- `groq` -> `https://api.groq.com/openai/v1/chat/completions`
+- `openrouter` -> `https://openrouter.ai/api/v1/chat/completions`
+- `custom` -> use `LLM_API_URL`
+
+For a custom endpoint, set:
+
+```text
+LLM_PROVIDER=custom
+LLM_API_URL=
+```
+
+The endpoint should accept a chat-style JSON request compatible with `studio/llm_provider.py`.
 
 LLM output is validated before a draft is saved. If the provider fails, returns invalid JSON, or omits required fields, GemmaStudio redirects back to the dashboard with an error and does not create an empty draft.
 

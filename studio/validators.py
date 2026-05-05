@@ -1,4 +1,5 @@
 from .models import ALLOWED_STATUSES
+from .generation_options import get_generation_option_choices, get_generation_option_fields
 
 ALLOWED_MANUAL_POSTING_STATUSES = ["not_posted", "posted_manually"]
 ALLOWED_GENERATORS = ["unknown", "deterministic", "llm"]
@@ -15,6 +16,18 @@ def validate_draft(data: dict) -> list[str]:
         errors.append("Content type is required.")
     if data.get("generated_by", "unknown") not in ALLOWED_GENERATORS:
         errors.append(f"Invalid generated_by: {data.get('generated_by')}")
+    generation_options = data.get("generation_options", {})
+    if not isinstance(generation_options, dict):
+        errors.append("generation_options must be a dictionary.")
+    else:
+        allowed_option_fields = set(get_generation_option_fields())
+        for field in generation_options:
+            if field not in allowed_option_fields:
+                errors.append(f"Invalid generation option: {field}")
+                continue
+            allowed_values = {value for value, _label in get_generation_option_choices(field)}
+            if generation_options[field] not in allowed_values:
+                errors.append(f"Invalid generation option value for {field}: {generation_options[field]}")
         
     manual_posting = data.get("manual_posting", {})
     if not isinstance(manual_posting, dict):

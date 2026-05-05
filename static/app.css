@@ -4,6 +4,7 @@ h1, h2, h3, h4 { margin-top: 0; color: #222; }
 .draft { border: 1px solid #ddd; padding: 1rem; margin-bottom: 1rem; border-radius: 6px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
 .platform-section { border: 1px solid #eee; padding: 1.5rem; margin-bottom: 1.5rem; border-radius: 6px; background: #fafafa; }
 .form-group { margin-bottom: 1rem; }
+.prompt-controls { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 0.75rem; }
 .demo-form { margin-top: 0.75rem; }
 .notice { padding: 0.75rem; border-radius: 4px; margin-bottom: 1rem; border: 1px solid #ddd; background: #fff; }
 .notice-error { border-color: #f5c2c7; background: #f8d7da; color: #842029; }
@@ -55,4 +56,5 @@ pre { white-space: pre-wrap; background: #fff; padding: 1rem; border: 1px solid 
 @media (max-width: 720px) {
     .search-form { grid-template-columns: 1fr; }
     .summary-strip { grid-template-columns: repeat(2, minmax(120px, 1fr)); }
+    .prompt-controls { grid-template-columns: 1fr; }
 }

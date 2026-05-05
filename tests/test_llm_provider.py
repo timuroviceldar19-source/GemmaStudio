@@ -3,7 +3,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from studio.llm_provider import LLMGenerationError, generate_with_llm, parse_json_object
+from studio.llm_provider import LLMGenerationError, build_prompt, generate_with_llm, parse_json_object
 
 
 VALID_PACKAGE = {
@@ -34,6 +34,19 @@ class TestLLMProvider(unittest.TestCase):
     def test_parse_json_object_accepts_fenced_json(self):
         parsed = parse_json_object("```json\n{\"telegram_text\":\"ok\"}\n```")
         self.assertEqual(parsed, {"telegram_text": "ok"})
+
+    def test_build_prompt_includes_generation_options(self):
+        prompt = build_prompt("Topic", "news", {
+            "tone": "direct",
+            "length": "short",
+            "audience": "technical",
+            "language": "russian",
+        })
+
+        self.assertIn("Tone: Direct", prompt)
+        self.assertIn("Length: Short", prompt)
+        self.assertIn("Audience: Technical Users", prompt)
+        self.assertIn("Language: Russian", prompt)
 
     def test_generate_with_llm_requires_configuration(self):
         with patch.dict(os.environ, {}, clear=True):

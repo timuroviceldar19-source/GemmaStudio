@@ -68,6 +68,7 @@ class TestStorage(unittest.TestCase):
         retrieved = storage.get_draft("draft_legacy")
         self.assertIsNotNone(retrieved)
         self.assertEqual(retrieved.generated_by, "unknown")
+        self.assertEqual(retrieved.generation_options, {})
 
 if __name__ == "__main__":
     unittest.main()

@@ -9,6 +9,7 @@ import mimetypes
 from studio.storage import get_draft, save_draft, init_storage
 from studio.config import load_env_file
 from studio.draft_factory import create_draft_from_topic, regenerate_draft_content, DraftCreationError
+from studio.generation_options import get_generation_option_fields
 from studio.rendering import render_list, render_draft
 from studio.exporter import export_draft_package, get_exports_dir, sanitize_export_filename, is_within_directory
 from studio.demo import seed_demo_drafts
@@ -210,9 +211,15 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
             topic = params.get('topic', [''])[0]
             content_type = params.get('content_type', [''])[0]
             generator_name = params.get('generator', [None])[0]
+            generation_options = {field: params.get(field, [''])[0] for field in get_generation_option_fields()}
             if topic and content_type:
                 try:
-                    create_draft_from_topic(topic, content_type, generator_name=generator_name)
+                    create_draft_from_topic(
+                        topic,
+                        content_type,
+                        generator_name=generator_name,
+                        generation_options=generation_options,
+                    )
                 except DraftCreationError as exc:
                     self.send_response(303)
                     self.send_header('Location', f'/?error={urllib.parse.quote(str(exc))}')
@@ -282,9 +289,14 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
         elif self.path == '/regenerate_content':
             draft_id = params.get('draft_id', [''])[0]
             generator_name = params.get('generator', [None])[0]
+            generation_options = {field: params.get(field, [''])[0] for field in get_generation_option_fields()}
             if draft_id:
                 try:
-                    regenerated = regenerate_draft_content(draft_id, generator_name=generator_name)
+                    regenerated = regenerate_draft_content(
+                        draft_id,
+                        generator_name=generator_name,
+                        generation_options=generation_options,
+                    )
                     notice = f"Content regenerated with {regenerated.generated_by}."
                     location = f'/draft/{urllib.parse.quote(draft_id)}?notice={urllib.parse.quote(notice)}'
                 except DraftCreationError as exc:

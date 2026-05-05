@@ -8,6 +8,11 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from studio.config import load_env_file
+from studio.generation_options import (
+    DEFAULT_GENERATION_OPTIONS,
+    get_generation_option_choices,
+    get_generation_option_fields,
+)
 from studio.llm_provider import LLMGenerationError, generate_with_llm
 
 
@@ -22,6 +27,13 @@ def build_parser():
         choices=["ai_tool", "tutorial", "news"],
         help="Content type to generate.",
     )
+    for field in get_generation_option_fields():
+        parser.add_argument(
+            f"--{field.replace('_', '-')}",
+            default=DEFAULT_GENERATION_OPTIONS[field],
+            choices=[value for value, _label in get_generation_option_choices(field)],
+            help=f"Prompt control: {field.replace('_', ' ')}.",
+        )
     return parser
 
 
@@ -32,9 +44,10 @@ def main(argv=None, generate_func=generate_with_llm, stdout=None, stderr=None):
     args = parser.parse_args(argv)
 
     load_env_file()
+    generation_options = {field: getattr(args, field) for field in get_generation_option_fields()}
 
     try:
-        package = generate_func(args.topic, args.content_type)
+        package = generate_func(args.topic, args.content_type, generation_options=generation_options)
     except LLMGenerationError as exc:
         print(f"LLM smoke failed: {exc}", file=stderr)
         return 1

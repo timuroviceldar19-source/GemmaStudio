@@ -4,6 +4,7 @@ import urllib.request
 
 from studio.config import get_config_value
 from studio.content_validation import validate_generated_package
+from studio.generation_options import format_generation_options_for_prompt
 from studio.llm_presets import normalize_llm_provider, resolve_llm_api_url
 
 
@@ -22,10 +23,12 @@ hook_variants must be a JSON array of strings.
 Do not include publishing instructions or automation steps."""
 
 
-def build_prompt(topic, content_type):
+def build_prompt(topic, content_type, generation_options=None):
+    option_lines = "\n".join(format_generation_options_for_prompt(generation_options))
     return (
         f"Topic: {topic.strip()}\n"
-        f"Content type: {content_type.strip()}\n\n"
+        f"Content type: {content_type.strip()}\n"
+        f"{option_lines}\n\n"
         "Create a concise package for Telegram, Threads, and Instagram. "
         "Include useful hashtags, accessibility-focused alt text, and three hook variants."
     )
@@ -79,7 +82,7 @@ def extract_message_content(response_data):
     raise LLMGenerationError("LLM response did not include content.")
 
 
-def generate_with_llm(topic, content_type, opener=None):
+def generate_with_llm(topic, content_type, generation_options=None, opener=None):
     api_key = get_config_value("LLM_API_KEY")
     provider = normalize_llm_provider(get_config_value("LLM_PROVIDER", "custom"))
     api_url = resolve_llm_api_url(provider, get_config_value("LLM_API_URL"))
@@ -103,7 +106,7 @@ def generate_with_llm(topic, content_type, opener=None):
         "model": model,
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": build_prompt(topic, content_type)},
+            {"role": "user", "content": build_prompt(topic, content_type, generation_options)},
         ],
         "temperature": 0.7,
         "response_format": {"type": "json_object"},

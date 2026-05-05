@@ -21,11 +21,19 @@ class TestDraftFactory(unittest.TestCase):
     @patch("studio.draft_factory.generate_content_package")
     def test_create_draft_from_topic_saves_valid_draft(self, mock_generate, mock_save):
         mock_generate.return_value = VALID_PACKAGE
-        draft = create_draft_from_topic("Topic", "news", generator_name="llm", draft_id="draft_test")
+        draft = create_draft_from_topic(
+            "Topic",
+            "news",
+            generator_name="llm",
+            generation_options={"tone": "direct", "language": "russian"},
+            draft_id="draft_test",
+        )
 
         self.assertEqual(draft.id, "draft_test")
         self.assertEqual(draft.telegram_text, "Telegram")
         self.assertEqual(draft.generated_by, "llm")
+        self.assertEqual(draft.generation_options["tone"], "direct")
+        self.assertEqual(draft.generation_options["language"], "russian")
         mock_save.assert_called_once_with(draft)
 
     @patch("studio.draft_factory.save_draft")
@@ -57,9 +65,15 @@ class TestDraftFactory(unittest.TestCase):
         mock_get.return_value = draft
         mock_generate.return_value = VALID_PACKAGE
 
-        updated = regenerate_draft_content("draft_test", generator_name="llm")
+        updated = regenerate_draft_content(
+            "draft_test",
+            generator_name="llm",
+            generation_options={"tone": "educational", "length": "long"},
+        )
 
         self.assertEqual(updated.generated_by, "llm")
+        self.assertEqual(updated.generation_options["tone"], "educational")
+        self.assertEqual(updated.generation_options["length"], "long")
         self.assertEqual(updated.telegram_text, "Telegram")
         self.assertEqual(updated.status, "approved")
         self.assertEqual(updated.assets, [{"kind": "image", "filename": "image.png"}])

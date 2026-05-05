@@ -36,6 +36,7 @@ Allowed actions:
 - Seed repeatable demo drafts for quick walkthroughs.
 - Export a draft as a safe local zip package.
 - Optionally generate content through an env-configured LLM provider.
+- Tune LLM prompts with tone, length, audience, and language controls.
 - Persist local data with atomic JSON writes.
 - Run entirely on the Python standard library.
 
@@ -95,13 +96,19 @@ The endpoint should accept a chat-style JSON request compatible with `studio/llm
 
 LLM output is validated before a draft is saved. If the provider fails, returns invalid JSON, or omits required fields, GemmaStudio redirects back to the dashboard with an error and does not create an empty draft.
 
+The create and regenerate forms include prompt controls for tone, length, audience, and language. These controls are stored with each draft and sent to the LLM provider during generation.
+
 Test your LLM configuration without saving a draft:
 
 ```powershell
 python scripts/llm_smoke.py --topic "AI video editing tools" --content-type ai_tool
 ```
 
-The command prints validated JSON on success and exits with code `1` on provider/configuration failure.
+The command prints validated JSON on success and exits with code `1` on provider/configuration failure. It accepts the same prompt controls as the UI:
+
+```powershell
+python scripts/llm_smoke.py --topic "AI video editing tools" --content-type ai_tool --tone direct --length short --audience creators --language russian
+```
 
 PowerShell example:
 
@@ -133,6 +140,7 @@ app.py                  Local HTTP server and route orchestration
 studio/models.py        Draft model and statuses
 studio/storage.py       Atomic local JSON persistence
 studio/generator.py     Deterministic package generation
+studio/generation_options.py Prompt control normalization
 studio/rendering.py     HTML rendering
 studio/assets.py        Local image asset path safety
 studio/exporter.py      Safe zip export generation

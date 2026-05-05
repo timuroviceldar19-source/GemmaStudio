@@ -18,6 +18,7 @@ class Draft:
     content_type: str
     topic: str
     generated_by: str = "unknown"
+    generation_options: Dict[str, str] = field(default_factory=dict)
     telegram_text: str = ""
     threads_text: str = ""
     instagram_caption: str = ""
@@ -39,6 +40,7 @@ class Draft:
             "content_type": self.content_type,
             "topic": self.topic,
             "generated_by": self.generated_by,
+            "generation_options": self.generation_options,
             "telegram_text": self.telegram_text,
             "threads_text": self.threads_text,
             "instagram_caption": self.instagram_caption,

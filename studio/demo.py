@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from studio.generator import generate_package
+from studio.generation_options import DEFAULT_GENERATION_OPTIONS
 from studio.models import Draft
 from studio.storage import get_all_drafts, save_draft
 
@@ -36,6 +37,7 @@ def build_demo_draft(spec):
         content_type=spec["content_type"],
         topic=spec["topic"],
         generated_by="deterministic",
+        generation_options=dict(DEFAULT_GENERATION_OPTIONS),
         telegram_text=generated["telegram_text"],
         threads_text=generated["threads_text"],
         instagram_caption=generated["instagram_caption"],

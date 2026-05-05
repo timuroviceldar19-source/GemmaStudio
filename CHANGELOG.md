@@ -10,6 +10,8 @@ All notable changes to GemmaStudio are documented here.
 - Unit tests for successful and failed LLM smoke command behavior.
 - Draft generation source tracking through `generated_by`.
 - Manual content regeneration from the draft detail page.
+- Prompt controls for tone, length, audience, and language.
+- Matching prompt-control flags for the LLM smoke command.
 
 ### Fixed
 

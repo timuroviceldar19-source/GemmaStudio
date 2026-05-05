@@ -22,14 +22,21 @@ class TestLLMSmokeScript(unittest.TestCase):
         stdout = io.StringIO()
         stderr = io.StringIO()
 
-        def fake_generate(topic, content_type):
+        def fake_generate(topic, content_type, generation_options=None):
             self.assertEqual(topic, "AI video tools")
             self.assertEqual(content_type, "ai_tool")
+            self.assertEqual(generation_options["tone"], "direct")
+            self.assertEqual(generation_options["language"], "russian")
             return VALID_PACKAGE
 
         with patch("scripts.llm_smoke.load_env_file") as mock_load_env_file:
             code = main(
-                ["--topic", "AI video tools", "--content-type", "ai_tool"],
+                [
+                    "--topic", "AI video tools",
+                    "--content-type", "ai_tool",
+                    "--tone", "direct",
+                    "--language", "russian",
+                ],
                 generate_func=fake_generate,
                 stdout=stdout,
                 stderr=stderr,
@@ -44,7 +51,7 @@ class TestLLMSmokeScript(unittest.TestCase):
         stdout = io.StringIO()
         stderr = io.StringIO()
 
-        def fake_generate(topic, content_type):
+        def fake_generate(topic, content_type, generation_options=None):
             raise LLMGenerationError("missing key")
 
         code = main(

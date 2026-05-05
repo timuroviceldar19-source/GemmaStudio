@@ -35,6 +35,7 @@ Allowed actions:
 - Filter drafts by status, content type, and keyword.
 - Seed repeatable demo drafts for quick walkthroughs.
 - Export a draft as a safe local zip package.
+- Optionally generate content through an env-configured LLM provider.
 - Persist local data with atomic JSON writes.
 - Run entirely on the Python standard library.
 
@@ -57,6 +58,28 @@ python -m unittest discover
 ```
 
 No `pip install` step is required for the MVP.
+
+## Optional LLM Generation
+
+Deterministic generation is the default and requires no API keys:
+
+```text
+GEMMASTUDIO_GENERATOR=deterministic
+```
+
+To enable LLM generation, configure environment variables or a local ignored `.env` file:
+
+```text
+GEMMASTUDIO_GENERATOR=llm
+LLM_API_KEY=
+LLM_API_URL=
+LLM_MODEL=
+LLM_TIMEOUT_SECONDS=30
+```
+
+`LLM_API_URL` should point to a chat-style JSON endpoint compatible with the request format used by `studio/llm_provider.py`.
+
+LLM output is validated before a draft is saved. If the provider fails, returns invalid JSON, or omits required fields, GemmaStudio redirects back to the dashboard with an error and does not create an empty draft.
 
 ## Demo Flow
 

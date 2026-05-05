@@ -3,17 +3,18 @@ import socketserver
 import urllib.parse
 import datetime
 import os
-import uuid
 import cgi
 import mimetypes
 
-from studio.models import Draft
 from studio.storage import get_draft, save_draft, init_storage
-from studio.generator import generate_package
+from studio.config import load_env_file
+from studio.draft_factory import create_draft_from_topic, DraftCreationError
 from studio.rendering import render_list, render_draft
 from studio.exporter import export_draft_package, get_exports_dir, sanitize_export_filename, is_within_directory
 from studio.demo import seed_demo_drafts
 import studio.assets as assets
+
+load_env_file()
 
 APP_HOST = os.environ.get("APP_HOST", "127.0.0.1")
 APP_PORT = int(os.environ.get("APP_PORT", 8765))
@@ -55,6 +56,7 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
             status_filter = qs.get('status', [None])[0]
             content_type_filter = qs.get('content_type', [None])[0]
             query = qs.get('q', [None])[0]
+            error = qs.get('error', [None])[0]
             self.send_response(200)
             self.send_header('Content-type', 'text/html; charset=utf-8')
             self.end_headers()
@@ -62,6 +64,7 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
                 status_filter=status_filter,
                 content_type_filter=content_type_filter,
                 query=query,
+                error=error,
             ).encode('utf-8'))
         elif path.startswith('/static/'):
             filename = path.replace('/static/', '', 1)
@@ -203,22 +206,15 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
         if self.path == '/create':
             topic = params.get('topic', [''])[0]
             content_type = params.get('content_type', [''])[0]
+            generator_name = params.get('generator', [None])[0]
             if topic and content_type:
-                draft_id = f"draft_{uuid.uuid4().hex}"
-                generated_content = generate_package(topic, content_type)
-                draft = Draft(
-                    id=draft_id,
-                    status="draft",
-                    content_type=content_type,
-                    topic=topic,
-                    telegram_text=generated_content["telegram_text"],
-                    threads_text=generated_content["threads_text"],
-                    instagram_caption=generated_content["instagram_caption"],
-                    hashtags=generated_content["hashtags"],
-                    alt_text=generated_content["alt_text"],
-                    hook_variants=generated_content["hook_variants"]
-                )
-                save_draft(draft)
+                try:
+                    create_draft_from_topic(topic, content_type, generator_name=generator_name)
+                except DraftCreationError as exc:
+                    self.send_response(303)
+                    self.send_header('Location', f'/?error={urllib.parse.quote(str(exc))}')
+                    self.end_headers()
+                    return
             self.send_response(303)
             self.send_header('Location', '/')
             self.end_headers()

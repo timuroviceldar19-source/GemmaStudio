@@ -2,6 +2,7 @@ import html
 import urllib.parse
 import os
 from studio.models import ALLOWED_STATUSES
+from studio.config import get_default_generator
 from studio.storage import get_all_drafts, get_draft
 from studio.exporter import get_export_path
 from studio.draft_filters import filter_drafts, summarize_drafts
@@ -29,6 +30,11 @@ CONTENT_TYPE_FILTERS = [
     ("News", "news"),
 ]
 
+GENERATOR_OPTIONS = [
+    ("Deterministic", "deterministic"),
+    ("LLM", "llm"),
+]
+
 
 def build_filter_url(status_filter=None, content_type_filter=None, query=None):
     params = {}
@@ -52,7 +58,7 @@ def render_summary(summary, filtered_count):
     return content
 
 
-def render_list(status_filter=None, content_type_filter=None, query=None):
+def render_list(status_filter=None, content_type_filter=None, query=None, error=None):
     all_drafts = get_all_drafts()
     all_drafts.sort(key=lambda x: x.created_at, reverse=True)
     drafts = filter_drafts(all_drafts, status_filter=status_filter, content_type_filter=content_type_filter, query=query)
@@ -60,9 +66,17 @@ def render_list(status_filter=None, content_type_filter=None, query=None):
         
     content = '<div class="platform-section">'
     content += '<h2>Create New Draft</h2>'
+    if error:
+        content += f'<div class="notice notice-error">{html.escape(error)}</div>'
     content += '<form method="POST" action="/create">'
     content += '<div class="form-group"><label>Topic</label><input type="text" name="topic" required></div>'
     content += '<div class="form-group"><label>Content Type</label><select name="content_type"><option value="ai_tool">AI Tool</option><option value="tutorial">Tutorial</option><option value="news">News</option></select></div>'
+    content += '<div class="form-group"><label>Generator</label><select name="generator">'
+    selected_generator = get_default_generator()
+    for label, value in GENERATOR_OPTIONS:
+        selected = 'selected' if selected_generator == value else ''
+        content += f'<option value="{value}" {selected}>{html.escape(label)}</option>'
+    content += '</select></div>'
     content += '<button type="submit" class="btn-success">Create Draft</button>'
     content += '</form>'
     content += '<form method="POST" action="/seed_demo" class="demo-form">'

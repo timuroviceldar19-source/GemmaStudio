@@ -2,6 +2,16 @@
 
 All notable changes to GemmaStudio are documented here.
 
+## 0.5.0 - 2026-05-05
+
+### Added
+
+- Optional env-configured LLM generation.
+- Standard-library `.env` loading without overriding existing environment variables.
+- LLM response parsing and generated package validation.
+- Draft creation guard that prevents failed generation from saving empty drafts.
+- Unit tests for config loading, content validation, LLM provider parsing, generation routing, and draft creation failure handling.
+
 ## 0.4.0 - 2026-05-05
 
 ### Added

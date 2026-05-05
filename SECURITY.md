@@ -23,6 +23,8 @@ The project must not implement:
 - `.env` is local only and ignored by git.
 - `.env.example` must contain keys only, never values.
 - MVP should not need Meta credentials.
+- Optional LLM keys must be read from environment variables or local `.env` only.
+- LLM failures must not create empty drafts.
 
 ## Review Checklist
 
@@ -33,6 +35,7 @@ Before each release, verify:
 - no code calls Instagram or Threads publishing endpoints;
 - no scheduled job can publish to Meta;
 - all Meta-related UI actions are manual links or copy actions.
+- optional LLM generation validates required content fields before saving.
 
 ## Allowed Platform Actions
 

@@ -14,8 +14,14 @@ GemmaStudio/
     models.py
     storage.py
     generator.py
+    generation_service.py
+    llm_provider.py
+    content_validation.py
     assets.py
     validators.py
+    exporter.py
+    draft_filters.py
+    demo.py
   static/
     app.css
     app.js
@@ -85,6 +91,13 @@ Future storage option:
 Produces structured content package fields.
 
 For MVP, generation can start as deterministic templates or a pluggable LLM provider. The app must remain usable without Meta credentials.
+
+Current behavior:
+
+- `deterministic` is the default provider and requires no network or key.
+- `llm` is optional and reads configuration from environment variables or local `.env`.
+- generated packages are validated before saving drafts.
+- failed generation returns an error instead of persisting empty content.
 
 ## Data Model
 

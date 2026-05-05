@@ -81,21 +81,28 @@
 - Portfolio case study.
 - Release-ready README.
 
+### Milestone 11 - Optional LLM Generation
+
+- Env-configured LLM provider.
+- Deterministic generator remains the default.
+- Generated package validation before saving.
+- Failure handling that avoids empty drafts.
+
 ## Next
 
-### Milestone 11 - Review Notes And Quality Checklist
+### Milestone 12 - Review Notes And Quality Checklist
 
 - Add per-draft notes.
 - Add content quality checklist fields.
 - Track revision decisions without platform integrations.
 
-### Milestone 12 - Local Insights
+### Milestone 13 - Local Insights
 
 - Add simple local analytics by content type, status, and posting state.
 - Keep data local.
 - Avoid any Meta scraping or automated metrics collection.
 
-### Milestone 13 - Python 3.13 Compatibility
+### Milestone 14 - Python 3.13 Compatibility
 
 - Replace deprecated `cgi.FieldStorage`.
 - Keep standard-library-only behavior if practical.

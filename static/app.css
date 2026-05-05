@@ -4,6 +4,7 @@ h1, h2, h3, h4 { margin-top: 0; color: #222; }
 .draft { border: 1px solid #ddd; padding: 1rem; margin-bottom: 1rem; border-radius: 6px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
 .platform-section { border: 1px solid #eee; padding: 1.5rem; margin-bottom: 1.5rem; border-radius: 6px; background: #fafafa; }
 .form-group { margin-bottom: 1rem; }
+.demo-form { margin-top: 0.75rem; }
 label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
 input[type="text"], input[type="file"], select, textarea { width: 100%; padding: 0.5rem; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
 textarea { height: 100px; font-family: inherit; }

@@ -12,6 +12,7 @@ from studio.storage import get_draft, save_draft, init_storage
 from studio.generator import generate_package
 from studio.rendering import render_list, render_draft
 from studio.exporter import export_draft_package, get_exports_dir, sanitize_export_filename, is_within_directory
+from studio.demo import seed_demo_drafts
 import studio.assets as assets
 
 APP_HOST = os.environ.get("APP_HOST", "127.0.0.1")
@@ -315,6 +316,12 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
                 export_draft_package(draft_id)
             self.send_response(303)
             self.send_header('Location', f'/draft/{urllib.parse.quote(draft_id)}')
+            self.end_headers()
+
+        elif self.path == '/seed_demo':
+            seed_demo_drafts()
+            self.send_response(303)
+            self.send_header('Location', '/?q=demo')
             self.end_headers()
             
         else:

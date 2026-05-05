@@ -65,6 +65,9 @@ def render_list(status_filter=None, content_type_filter=None, query=None):
     content += '<div class="form-group"><label>Content Type</label><select name="content_type"><option value="ai_tool">AI Tool</option><option value="tutorial">Tutorial</option><option value="news">News</option></select></div>'
     content += '<button type="submit" class="btn-success">Create Draft</button>'
     content += '</form>'
+    content += '<form method="POST" action="/seed_demo" class="demo-form">'
+    content += '<button type="submit" class="btn btn-secondary">Load Demo Drafts</button>'
+    content += '</form>'
     content += '</div>'
     
     content += '<h2>Drafts</h2>'

@@ -24,6 +24,7 @@ GemmaStudio does not auto-post to Instagram or Threads. It generates ready-to-us
 - **Local History**: All data and assets are stored locally in the workspace.
 - **Search & Filters**: Filter drafts by status, content type, and keyword from the dashboard.
 - **Local Export**: Generate a safe zip package for each draft with copy, metadata, and attached assets.
+- **Demo Drafts**: Seed repeatable local sample drafts for quick portfolio walkthroughs.
 - **Unit Tests**: Core logic covered by standard-library `unittest` suite.
 
 ## Getting Started
@@ -40,6 +41,14 @@ Access the studio at: `http://127.0.0.1:8765`
 ```powershell
 python -m unittest discover
 ```
+
+## Demo Flow
+
+1. Start the app with `python app.py`.
+2. Open `http://127.0.0.1:8765`.
+3. Click **Load Demo Drafts** to create three local sample drafts.
+4. Open a demo draft, copy platform text, mark Instagram or Threads as posted manually, and generate an export package.
+5. Download the zip to review `telegram.txt`, `threads.txt`, `instagram_caption.txt`, `hashtags.txt`, `alt_text.txt`, `hooks.txt`, and `metadata.json`.
 
 ## Security
 

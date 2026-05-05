@@ -35,6 +35,7 @@ def build_demo_draft(spec):
         status=spec["status"],
         content_type=spec["content_type"],
         topic=spec["topic"],
+        generated_by="deterministic",
         telegram_text=generated["telegram_text"],
         threads_text=generated["threads_text"],
         instagram_caption=generated["instagram_caption"],

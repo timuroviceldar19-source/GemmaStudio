@@ -7,6 +7,7 @@ h1, h2, h3, h4 { margin-top: 0; color: #222; }
 .demo-form { margin-top: 0.75rem; }
 .notice { padding: 0.75rem; border-radius: 4px; margin-bottom: 1rem; border: 1px solid #ddd; background: #fff; }
 .notice-error { border-color: #f5c2c7; background: #f8d7da; color: #842029; }
+.notice-success { border-color: #badbcc; background: #d1e7dd; color: #0f5132; }
 label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
 input[type="text"], input[type="file"], select, textarea { width: 100%; padding: 0.5rem; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
 textarea { height: 100px; font-family: inherit; }
@@ -31,6 +32,7 @@ pre { white-space: pre-wrap; background: #fff; padding: 1rem; border: 1px solid 
 .badge-status { background: #007bff; }
 .badge-type { background: #17a2b8; }
 .badge-assets { background: #28a745; }
+.badge-generator { background: #495057; }
 
 /* Filters */
 .filters { margin-bottom: 2rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }

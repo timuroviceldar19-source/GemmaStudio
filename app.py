@@ -8,7 +8,7 @@ import mimetypes
 
 from studio.storage import get_draft, save_draft, init_storage
 from studio.config import load_env_file
-from studio.draft_factory import create_draft_from_topic, DraftCreationError
+from studio.draft_factory import create_draft_from_topic, regenerate_draft_content, DraftCreationError
 from studio.rendering import render_list, render_draft
 from studio.exporter import export_draft_package, get_exports_dir, sanitize_export_filename, is_within_directory
 from studio.demo import seed_demo_drafts
@@ -91,7 +91,10 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
                 self.wfile.write(f.read())
         elif path.startswith('/draft/'):
             draft_id = urllib.parse.unquote(path.split('/draft/')[-1])
-            html_res, code = render_draft(draft_id)
+            qs = urllib.parse.parse_qs(parsed_url.query)
+            error = qs.get('error', [None])[0]
+            notice = qs.get('notice', [None])[0]
+            html_res, code = render_draft(draft_id, error=error, notice=notice)
             self.send_response(code)
             self.send_header('Content-type', 'text/html; charset=utf-8')
             self.end_headers()
@@ -274,6 +277,22 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
                     save_draft(draft)
             self.send_response(303)
             self.send_header('Location', f'/draft/{urllib.parse.quote(draft_id)}')
+            self.end_headers()
+
+        elif self.path == '/regenerate_content':
+            draft_id = params.get('draft_id', [''])[0]
+            generator_name = params.get('generator', [None])[0]
+            if draft_id:
+                try:
+                    regenerated = regenerate_draft_content(draft_id, generator_name=generator_name)
+                    notice = f"Content regenerated with {regenerated.generated_by}."
+                    location = f'/draft/{urllib.parse.quote(draft_id)}?notice={urllib.parse.quote(notice)}'
+                except DraftCreationError as exc:
+                    location = f'/draft/{urllib.parse.quote(draft_id)}?error={urllib.parse.quote(str(exc))}'
+            else:
+                location = '/?error=Draft%20ID%20is%20required.'
+            self.send_response(303)
+            self.send_header('Location', location)
             self.end_headers()
             
         elif self.path == '/delete_asset':

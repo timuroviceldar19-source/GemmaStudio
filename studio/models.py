@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from datetime import datetime
 from typing import List, Dict, Any
 
@@ -17,6 +17,7 @@ class Draft:
     status: str
     content_type: str
     topic: str
+    generated_by: str = "unknown"
     telegram_text: str = ""
     threads_text: str = ""
     instagram_caption: str = ""
@@ -37,6 +38,7 @@ class Draft:
             "status": self.status,
             "content_type": self.content_type,
             "topic": self.topic,
+            "generated_by": self.generated_by,
             "telegram_text": self.telegram_text,
             "threads_text": self.threads_text,
             "instagram_caption": self.instagram_caption,
@@ -51,4 +53,6 @@ class Draft:
         
     @classmethod
     def from_dict(cls, data):
-        return cls(**data)
+        known_fields = {field.name for field in fields(cls)}
+        values = {key: value for key, value in data.items() if key in known_fields}
+        return cls(**values)

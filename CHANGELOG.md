@@ -8,6 +8,8 @@ All notable changes to GemmaStudio are documented here.
 
 - `scripts/llm_smoke.py` for validating LLM configuration without saving drafts.
 - Unit tests for successful and failed LLM smoke command behavior.
+- Draft generation source tracking through `generated_by`.
+- Manual content regeneration from the draft detail page.
 
 ### Fixed
 

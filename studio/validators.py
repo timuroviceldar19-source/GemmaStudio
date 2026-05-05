@@ -1,6 +1,7 @@
 from .models import ALLOWED_STATUSES
 
 ALLOWED_MANUAL_POSTING_STATUSES = ["not_posted", "posted_manually"]
+ALLOWED_GENERATORS = ["unknown", "deterministic", "llm"]
 
 def validate_draft(data: dict) -> list[str]:
     errors = []
@@ -12,6 +13,8 @@ def validate_draft(data: dict) -> list[str]:
         errors.append("Topic is required.")
     if not data.get("content_type"):
         errors.append("Content type is required.")
+    if data.get("generated_by", "unknown") not in ALLOWED_GENERATORS:
+        errors.append(f"Invalid generated_by: {data.get('generated_by')}")
         
     manual_posting = data.get("manual_posting", {})
     if not isinstance(manual_posting, dict):

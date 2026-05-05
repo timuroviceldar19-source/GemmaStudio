@@ -54,5 +54,20 @@ class TestStorage(unittest.TestCase):
         self.assertEqual(len(all_drafts), 1)
         self.assertEqual(all_drafts[0].topic, "Updated")
 
+    def test_loads_legacy_draft_without_generated_by(self):
+        storage.init_storage()
+        legacy = {
+            "id": "draft_legacy",
+            "status": "draft",
+            "content_type": "ai_tool",
+            "topic": "Legacy"
+        }
+        with open(storage.DRAFTS_FILE, "w", encoding="utf-8") as file:
+            json.dump([legacy], file)
+
+        retrieved = storage.get_draft("draft_legacy")
+        self.assertIsNotNone(retrieved)
+        self.assertEqual(retrieved.generated_by, "unknown")
+
 if __name__ == "__main__":
     unittest.main()

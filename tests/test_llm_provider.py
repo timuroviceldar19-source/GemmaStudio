@@ -57,6 +57,7 @@ class TestLLMProvider(unittest.TestCase):
             captured["url"] = request.full_url
             captured["timeout"] = timeout
             captured["auth"] = request.headers.get("Authorization")
+            captured["user_agent"] = request.headers.get("User-agent")
             return FakeResponse(response_payload)
 
         with patch.dict(os.environ, {
@@ -72,6 +73,7 @@ class TestLLMProvider(unittest.TestCase):
         self.assertEqual(captured["url"], "https://example.test/generate")
         self.assertEqual(captured["timeout"], 7)
         self.assertEqual(captured["auth"], "Bearer test-key")
+        self.assertEqual(captured["user_agent"], "GemmaStudio/0.5.2")
 
     def test_generate_with_llm_uses_provider_preset_url(self):
         response_payload = {"choices": [{"message": {"content": json.dumps(VALID_PACKAGE)}}]}

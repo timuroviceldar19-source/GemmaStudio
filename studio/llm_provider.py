@@ -11,6 +11,9 @@ class LLMGenerationError(Exception):
     pass
 
 
+USER_AGENT = "GemmaStudio/0.5.2"
+
+
 SYSTEM_PROMPT = """You generate safe social media draft packages.
 Return only valid JSON with these keys:
 telegram_text, threads_text, instagram_caption, hashtags, alt_text, hook_variants.
@@ -113,6 +116,7 @@ def generate_with_llm(topic, content_type, opener=None):
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
             "Accept": "application/json",
+            "User-Agent": USER_AGENT,
         },
         method="POST",
     )

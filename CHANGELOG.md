@@ -9,6 +9,10 @@ All notable changes to GemmaStudio are documented here.
 - `scripts/llm_smoke.py` for validating LLM configuration without saving drafts.
 - Unit tests for successful and failed LLM smoke command behavior.
 
+### Fixed
+
+- Added a GemmaStudio user agent to LLM requests so Groq does not reject default Python urllib traffic with Cloudflare 1010.
+
 ## 0.5.1 - 2026-05-05
 
 ### Added

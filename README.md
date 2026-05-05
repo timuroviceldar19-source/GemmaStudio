@@ -95,6 +95,23 @@ The endpoint should accept a chat-style JSON request compatible with `studio/llm
 
 LLM output is validated before a draft is saved. If the provider fails, returns invalid JSON, or omits required fields, GemmaStudio redirects back to the dashboard with an error and does not create an empty draft.
 
+Test your LLM configuration without saving a draft:
+
+```powershell
+python scripts/llm_smoke.py --topic "AI video editing tools" --content-type ai_tool
+```
+
+The command prints validated JSON on success and exits with code `1` on provider/configuration failure.
+
+PowerShell example:
+
+```powershell
+$env:LLM_PROVIDER="groq"
+$env:LLM_API_KEY="..."
+$env:LLM_MODEL="llama-3.1-8b-instant"
+python scripts/llm_smoke.py --topic "AI video editing tools" --content-type ai_tool
+```
+
 ## Demo Flow
 
 1. Start the app with `python app.py`.

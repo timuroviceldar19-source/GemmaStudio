@@ -2,6 +2,13 @@
 
 All notable changes to GemmaStudio are documented here.
 
+## 0.5.2 - 2026-05-05
+
+### Added
+
+- `scripts/llm_smoke.py` for validating LLM configuration without saving drafts.
+- Unit tests for successful and failed LLM smoke command behavior.
+
 ## 0.5.1 - 2026-05-05
 
 ### Added

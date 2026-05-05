@@ -18,6 +18,18 @@ class TestContentValidation(unittest.TestCase):
         self.assertEqual(package["hashtags"], ["#ai", "#tools"])
         self.assertEqual(package["hook_variants"], ["Hook 1", "Hook 2"])
 
+    def test_validate_generated_package_adds_missing_hash_prefixes(self):
+        package = validate_generated_package({
+            "telegram_text": "Telegram",
+            "threads_text": "Threads",
+            "instagram_caption": "Instagram",
+            "hashtags": ["ai", "#tools", "short-video", "bad!"],
+            "alt_text": "Alt text",
+            "hook_variants": ["Hook"],
+        })
+
+        self.assertEqual(package["hashtags"], ["#ai", "#tools", "#shortvideo", "#bad"])
+
     def test_validate_generated_package_rejects_empty_required_fields(self):
         with self.assertRaises(ValueError):
             validate_generated_package({

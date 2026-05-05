@@ -12,6 +12,7 @@ All notable changes to GemmaStudio are documented here.
 ### Fixed
 
 - Added a GemmaStudio user agent to LLM requests so Groq does not reject default Python urllib traffic with Cloudflare 1010.
+- Normalized generated hashtags so LLM providers can return either `ai` or `#ai` while stored drafts keep the `#tag` format.
 
 ## 0.5.1 - 2026-05-05
 

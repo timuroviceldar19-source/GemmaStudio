@@ -25,6 +25,20 @@ def normalize_string_list(value):
     return [normalize_string(item) for item in items if normalize_string(item)]
 
 
+def normalize_hashtag(value):
+    tag = normalize_string(value).strip(".,;:!?\"'")
+    if tag.startswith("#"):
+        tag = tag[1:]
+    tag = "".join(character for character in tag if character.isalnum() or character == "_")
+    if not tag:
+        return ""
+    return "#" + tag
+
+
+def normalize_hashtag_list(value):
+    return [tag for tag in (normalize_hashtag(item) for item in normalize_string_list(value)) if tag]
+
+
 def normalize_generated_package(package):
     if not isinstance(package, dict):
         raise ValueError("Generated package must be a dictionary.")
@@ -33,7 +47,7 @@ def normalize_generated_package(package):
     for field in REQUIRED_TEXT_FIELDS:
         normalized[field] = normalize_string(package.get(field))
 
-    normalized["hashtags"] = normalize_string_list(package.get("hashtags"))
+    normalized["hashtags"] = normalize_hashtag_list(package.get("hashtags"))
     normalized["hook_variants"] = normalize_string_list(package.get("hook_variants"))
     return normalized
 

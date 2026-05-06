@@ -17,6 +17,7 @@ class Draft:
     status: str
     content_type: str
     topic: str
+    content_brief: str = ""
     generated_by: str = "unknown"
     generation_options: Dict[str, str] = field(default_factory=dict)
     quality_check: Dict[str, Any] = field(default_factory=lambda: {
@@ -44,6 +45,7 @@ class Draft:
             "status": self.status,
             "content_type": self.content_type,
             "topic": self.topic,
+            "content_brief": self.content_brief,
             "generated_by": self.generated_by,
             "generation_options": self.generation_options,
             "quality_check": self.quality_check,

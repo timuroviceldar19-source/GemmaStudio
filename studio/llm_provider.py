@@ -6,6 +6,7 @@ from studio.config import get_config_value
 from studio.content_validation import validate_generated_package
 from studio.generation_options import format_generation_options_for_prompt
 from studio.llm_presets import normalize_llm_provider, resolve_llm_api_url
+from studio.quality import find_generic_phrases
 
 
 class LLMGenerationError(Exception):
@@ -15,22 +16,44 @@ class LLMGenerationError(Exception):
 USER_AGENT = "GemmaStudio/0.5.2"
 
 
-SYSTEM_PROMPT = """You generate safe social media draft packages.
+SYSTEM_PROMPT = """You are a practical social content editor.
 Return only valid JSON with these keys:
 telegram_text, threads_text, instagram_caption, hashtags, alt_text, hook_variants.
 hashtags must be a JSON array of strings.
 hook_variants must be a JSON array of strings.
-Do not include publishing instructions or automation steps."""
+All values must be plain strings or string arrays. Never return nested JSON, markdown, bullet objects, or Python-like dictionaries inside a text field.
+Do not include publishing instructions or automation steps.
+
+Quality rules:
+- Be concrete and useful, not motivational.
+- Do not invent news, numbers, features, prices, dates, user counts, or claims that are not in the topic or brief.
+- If the brief is thin, say what the audience can do with the topic instead of pretending there are facts.
+- Avoid generic hype phrases like "revolutionize", "unlock the power", "take it to the next level", "game changer", and "massive shift".
+- Do not ask for comments, likes, follows, or engagement bait.
+- Keep platform texts distinct instead of repeating the same sentence."""
 
 
-def build_prompt(topic, content_type, generation_options=None):
+def normalize_content_brief(content_brief=None):
+    return str(content_brief or "").strip()
+
+
+def build_prompt(topic, content_type, content_brief=None, generation_options=None):
     option_lines = "\n".join(format_generation_options_for_prompt(generation_options))
+    brief = normalize_content_brief(content_brief)
+    brief_line = brief if brief else "No extra brief provided. Stay conservative and avoid unsupported claims."
     return (
         f"Topic: {topic.strip()}\n"
+        f"Brief / angle: {brief_line}\n"
         f"Content type: {content_type.strip()}\n"
         f"{option_lines}\n\n"
-        "Create a concise package for Telegram, Threads, and Instagram. "
-        "Include useful hashtags, accessibility-focused alt text, and three hook variants."
+        "Create a ready-to-edit package for Telegram, Threads, and Instagram.\n"
+        "Telegram: useful summary, 2-4 short paragraphs.\n"
+        "Threads: one sharp thought, under 500 characters, no fake urgency.\n"
+        "Instagram caption: concise caption with a clear angle, no engagement bait.\n"
+        "Hashtags: 4-8 relevant tags.\n"
+        "Alt text: describe the expected visual plainly.\n"
+        "Hooks: three specific alternatives tied to the workflow or audience problem, no vague promises.\n"
+        "If Language is Russian, translate all ordinary words into Russian and avoid English filler like rough idea."
     )
 
 
@@ -82,7 +105,21 @@ def extract_message_content(response_data):
     raise LLMGenerationError("LLM response did not include content.")
 
 
-def generate_with_llm(topic, content_type, generation_options=None, opener=None):
+def ensure_not_too_generic(package):
+    combined = " ".join([
+        package.get("telegram_text", ""),
+        package.get("threads_text", ""),
+        package.get("instagram_caption", ""),
+        " ".join(package.get("hook_variants", [])),
+    ])
+    hits = find_generic_phrases(combined)
+    if hits:
+        raise LLMGenerationError(
+            "LLM response was too generic. Add a stronger brief or use a higher quality model."
+        )
+
+
+def generate_with_llm(topic, content_type, content_brief=None, generation_options=None, opener=None):
     api_key = get_config_value("LLM_API_KEY")
     provider = normalize_llm_provider(get_config_value("LLM_PROVIDER", "custom"))
     api_url = resolve_llm_api_url(provider, get_config_value("LLM_API_URL"))
@@ -106,9 +143,9 @@ def generate_with_llm(topic, content_type, generation_options=None, opener=None)
         "model": model,
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": build_prompt(topic, content_type, generation_options)},
+            {"role": "user", "content": build_prompt(topic, content_type, content_brief, generation_options)},
         ],
-        "temperature": 0.7,
+        "temperature": 0.55,
         "response_format": {"type": "json_object"},
     }
     body = json.dumps(payload).encode("utf-8")
@@ -141,6 +178,8 @@ def generate_with_llm(topic, content_type, generation_options=None, opener=None)
     content = extract_message_content(response_data)
     package = parse_json_object(content)
     try:
-        return validate_generated_package(package)
+        validated = validate_generated_package(package)
+        ensure_not_too_generic(validated)
+        return validated
     except ValueError as exc:
         raise LLMGenerationError(str(exc)) from exc

@@ -3,6 +3,29 @@ from datetime import datetime
 
 QUALITY_STATUSES = ["not_checked", "ok", "needs_work"]
 
+GENERIC_PHRASES = [
+    "revolutionize",
+    "unlock the power",
+    "take your content to the next level",
+    "take it to the next level",
+    "game changer",
+    "massive shift",
+    "boost your",
+    "transform your",
+    "elevate your",
+    "discover the latest",
+    "we've got you covered",
+    "professional result",
+    "let us know your thoughts",
+    "what are your thoughts",
+    "упростите процесс",
+    "профессиональный результат",
+    "выведите на новый уровень",
+    "революционизируйте",
+    "начните создавать контент прямо сейчас",
+    "создайте краткое видео за 30 минут",
+]
+
 
 def default_quality_check():
     return {
@@ -69,6 +92,21 @@ def has_duplicate_values(values):
     return len(normalized) != len(set(normalized))
 
 
+def find_generic_phrases(text):
+    normalized = str(text or "").lower()
+    return [phrase for phrase in GENERIC_PHRASES if phrase in normalized]
+
+
+def collect_text_for_generic_check(draft):
+    values = [
+        getattr(draft, "telegram_text", ""),
+        getattr(draft, "threads_text", ""),
+        getattr(draft, "instagram_caption", ""),
+        " ".join(getattr(draft, "hook_variants", []) or []),
+    ]
+    return " ".join(values)
+
+
 def check_draft_quality(draft):
     issues = []
 
@@ -109,6 +147,15 @@ def check_draft_quality(draft):
         add_issue(issues, "warning", "hook_variants", "Add at least 3 hook variants.")
     if has_duplicate_values(hooks):
         add_issue(issues, "warning", "hook_variants", "Duplicate hook variants detected.")
+
+    generic_hits = find_generic_phrases(collect_text_for_generic_check(draft))
+    if generic_hits:
+        add_issue(
+            issues,
+            "warning",
+            "content",
+            "Generic marketing phrases detected: " + ", ".join(generic_hits[:5]) + ".",
+        )
 
     result = {
         "status": "needs_work" if issues else "ok",

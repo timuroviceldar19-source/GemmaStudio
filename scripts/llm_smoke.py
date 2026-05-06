@@ -27,6 +27,11 @@ def build_parser():
         choices=["ai_tool", "tutorial", "news"],
         help="Content type to generate.",
     )
+    parser.add_argument(
+        "--brief",
+        default="",
+        help="Optional concrete brief, angle, facts, or audience context.",
+    )
     for field in get_generation_option_fields():
         parser.add_argument(
             f"--{field.replace('_', '-')}",
@@ -47,7 +52,12 @@ def main(argv=None, generate_func=generate_with_llm, stdout=None, stderr=None):
     generation_options = {field: getattr(args, field) for field in get_generation_option_fields()}
 
     try:
-        package = generate_func(args.topic, args.content_type, generation_options=generation_options)
+        package = generate_func(
+            args.topic,
+            args.content_type,
+            content_brief=args.brief,
+            generation_options=generation_options,
+        )
     except LLMGenerationError as exc:
         print(f"LLM smoke failed: {exc}", file=stderr)
         return 1

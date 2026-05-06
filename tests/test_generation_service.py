@@ -32,11 +32,13 @@ class TestGenerationService(unittest.TestCase):
             "news",
             generator_name="llm",
             generation_options={"tone": "direct"},
+            content_brief="Concrete angle",
         )
         self.assertEqual(package["telegram_text"], "Telegram")
         mock_generate_with_llm.assert_called_once_with(
             "Topic",
             "news",
+            content_brief="Concrete angle",
             generation_options={
                 "tone": "direct",
                 "length": "medium",

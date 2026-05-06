@@ -39,6 +39,15 @@ def normalize_hashtag_list(value):
     return [tag for tag in (normalize_hashtag(item) for item in normalize_string_list(value)) if tag]
 
 
+def looks_like_serialized_structure(value):
+    text = normalize_string(value)
+    lowered = text.lower()
+    if (text.startswith("{") and text.endswith("}")) or (text.startswith("[") and text.endswith("]")):
+        return True
+    structure_markers = ["'title':", '"title":', "'text':", '"text":', "'items':", '"items":']
+    return any(marker in lowered for marker in structure_markers)
+
+
 def normalize_generated_package(package):
     if not isinstance(package, dict):
         raise ValueError("Generated package must be a dictionary.")
@@ -59,6 +68,8 @@ def validate_generated_package(package):
     for field in REQUIRED_TEXT_FIELDS:
         if not normalized[field]:
             errors.append(f"{field} is required.")
+        elif looks_like_serialized_structure(normalized[field]):
+            errors.append(f"{field} must be plain text, not a serialized object.")
 
     for field in REQUIRED_LIST_FIELDS:
         if not normalized[field]:

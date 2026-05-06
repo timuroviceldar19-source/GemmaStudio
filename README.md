@@ -99,6 +99,8 @@ LLM output is validated before a draft is saved. If the provider fails, returns 
 
 The create and regenerate forms include prompt controls for tone, length, audience, and language. These controls are stored with each draft and sent to the LLM provider during generation.
 
+For Groq, prefer `llama-3.3-70b-versatile` over `llama-3.1-8b-instant` when content quality matters. The 8B model is fast, but it is more likely to produce generic captions from short topics.
+
 ## Quality Checks
 
 Draft detail pages include a local **Check Quality** action. It checks for empty package fields, long Threads or Instagram text, weak alt text, too few or duplicated hashtags, missing `#` prefixes, and missing or duplicated hooks.

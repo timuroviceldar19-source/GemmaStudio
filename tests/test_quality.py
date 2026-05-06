@@ -47,6 +47,25 @@ class TestQuality(unittest.TestCase):
         self.assertIn("Every hashtag should start with #.", messages)
         self.assertIn("Duplicate hook variants detected.", messages)
 
+    def test_check_draft_quality_finds_generic_marketing_phrases(self):
+        draft = Draft(
+            id="draft_generic",
+            status="draft",
+            content_type="ai_tool",
+            topic="AI",
+            telegram_text="Unlock the power of AI and take your content to the next level.",
+            threads_text="Specific enough.",
+            instagram_caption="A clear caption for creators.",
+            hashtags=["#ai", "#video", "#creators"],
+            alt_text="Creator editing a short video with an AI tool interface visible.",
+            hook_variants=["Hook one", "Hook two", "Hook three"],
+        )
+
+        result = check_draft_quality(draft)
+        messages = [issue["message"] for issue in result["issues"]]
+
+        self.assertTrue(any("Generic marketing phrases detected" in message for message in messages))
+
     def test_reset_quality_check_returns_to_not_checked(self):
         draft = Draft(
             id="draft_quality_reset",

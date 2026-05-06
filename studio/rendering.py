@@ -136,6 +136,8 @@ def render_list(status_filter=None, content_type_filter=None, query=None, error=
         content += f'<div class="notice notice-error">{html.escape(error)}</div>'
     content += '<form method="POST" action="/create">'
     content += '<div class="form-group"><label>Topic</label><input type="text" name="topic" required></div>'
+    content += '<div class="form-group"><label>Brief / Angle</label>'
+    content += '<textarea name="content_brief" class="brief-input" placeholder="Concrete facts, audience pain, product details, source notes, or what the post should argue."></textarea></div>'
     content += '<div class="form-group"><label>Content Type</label><select name="content_type"><option value="ai_tool">AI Tool</option><option value="tutorial">Tutorial</option><option value="news">News</option></select></div>'
     content += '<div class="form-group"><label>Generator</label><select name="generator">'
     selected_generator = get_default_generator()
@@ -224,6 +226,7 @@ def render_draft(draft_id, error=None, notice=None):
         return "Draft not found", 404
         
     topic_esc = html.escape(d.topic)
+    brief_esc = html.escape(getattr(d, "content_brief", "") or "")
     id_esc = html.escape(d.id)
     type_esc = html.escape(d.content_type)
     generated_by_esc = html.escape(getattr(d, "generated_by", "unknown"))
@@ -373,6 +376,8 @@ def render_draft(draft_id, error=None, notice=None):
     # Draft status
     content += '<div class="side-panel">'
     content += '<h3>Workflow</h3>'
+    if brief_esc:
+        content += f'<p><strong>Brief / Angle:</strong><br><span class="draft-created">{brief_esc}</span></p>'
     content += f'<p><strong>Prompt Controls:</strong><br><span class="draft-created">{generation_options_esc}</span></p>'
     content += '<form method="POST" action="/update_status">'
     content += f'<input type="hidden" name="draft_id" value="{id_esc}">'
@@ -412,6 +417,8 @@ def render_draft(draft_id, error=None, notice=None):
         selected = 'selected' if current_generator == value else ''
         content += f'<option value="{value}" {selected}>{html.escape(label)}</option>'
     content += '</select></div>'
+    content += '<div class="form-group"><label>Brief / Angle</label>'
+    content += f'<textarea name="content_brief" class="brief-input">{brief_esc}</textarea></div>'
     content += render_generation_option_controls(getattr(d, "generation_options", {}))
     content += '<button type="submit" class="btn btn-secondary">Regenerate Content</button>'
     content += '</form>'

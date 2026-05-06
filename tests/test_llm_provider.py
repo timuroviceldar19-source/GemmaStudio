@@ -36,17 +36,33 @@ class TestLLMProvider(unittest.TestCase):
         self.assertEqual(parsed, {"telegram_text": "ok"})
 
     def test_build_prompt_includes_generation_options(self):
-        prompt = build_prompt("Topic", "news", {
+        prompt = build_prompt("Topic", "news", "Use verified workflow notes.", {
             "tone": "direct",
             "length": "short",
             "audience": "technical",
             "language": "russian",
         })
 
+        self.assertIn("Brief / angle: Use verified workflow notes.", prompt)
         self.assertIn("Tone: Direct", prompt)
         self.assertIn("Length: Short", prompt)
         self.assertIn("Audience: Technical Users", prompt)
         self.assertIn("Language: Russian", prompt)
+
+    def test_generate_with_llm_rejects_generic_content(self):
+        generic_package = dict(VALID_PACKAGE)
+        generic_package["telegram_text"] = "Unlock the power of AI and take it to the next level."
+        generic_package["threads_text"] = "This is a game changer."
+        response_payload = {"choices": [{"message": {"content": json.dumps(generic_package)}}]}
+
+        with patch.dict(os.environ, {
+            "LLM_PROVIDER": "custom",
+            "LLM_API_KEY": "test-key",
+            "LLM_API_URL": "https://example.test/generate",
+            "LLM_MODEL": "test-model",
+        }, clear=True):
+            with self.assertRaisesRegex(LLMGenerationError, "too generic"):
+                generate_with_llm("Topic", "news", opener=lambda request, timeout: FakeResponse(response_payload))
 
     def test_generate_with_llm_requires_configuration(self):
         with patch.dict(os.environ, {}, clear=True):

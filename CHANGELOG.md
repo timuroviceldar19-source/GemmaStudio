@@ -13,11 +13,13 @@ All notable changes to GemmaStudio are documented here.
 - Prompt controls for tone, length, audience, and language.
 - Matching prompt-control flags for the LLM smoke command.
 - Local draft quality checks with `ok`, `needs_work`, and `not_checked` states.
+- Optional content brief/angle field for LLM creation and regeneration.
 
 ### Fixed
 
 - Added a GemmaStudio user agent to LLM requests so Groq does not reject default Python urllib traffic with Cloudflare 1010.
 - Normalized generated hashtags so LLM providers can return either `ai` or `#ai` while stored drafts keep the `#tag` format.
+- Hardened LLM prompts and validation against generic hype and serialized-object text fields.
 
 ## 0.5.1 - 2026-05-05
 

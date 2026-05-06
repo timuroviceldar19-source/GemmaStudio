@@ -67,6 +67,7 @@ class TestStorage(unittest.TestCase):
 
         retrieved = storage.get_draft("draft_legacy")
         self.assertIsNotNone(retrieved)
+        self.assertEqual(retrieved.content_brief, "")
         self.assertEqual(retrieved.generated_by, "unknown")
         self.assertEqual(retrieved.generation_options, {})
         self.assertEqual(retrieved.quality_check["status"], "not_checked")

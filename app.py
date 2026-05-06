@@ -212,6 +212,7 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
             topic = params.get('topic', [''])[0]
             content_type = params.get('content_type', [''])[0]
             generator_name = params.get('generator', [None])[0]
+            content_brief = params.get('content_brief', [''])[0]
             generation_options = {field: params.get(field, [''])[0] for field in get_generation_option_fields()}
             if topic and content_type:
                 try:
@@ -220,6 +221,7 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
                         content_type,
                         generator_name=generator_name,
                         generation_options=generation_options,
+                        content_brief=content_brief,
                     )
                 except DraftCreationError as exc:
                     self.send_response(303)
@@ -309,6 +311,7 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
         elif self.path == '/regenerate_content':
             draft_id = params.get('draft_id', [''])[0]
             generator_name = params.get('generator', [None])[0]
+            content_brief = params.get('content_brief', [None])[0]
             generation_options = {field: params.get(field, [''])[0] for field in get_generation_option_fields()}
             if draft_id:
                 try:
@@ -316,6 +319,7 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
                         draft_id,
                         generator_name=generator_name,
                         generation_options=generation_options,
+                        content_brief=content_brief,
                     )
                     notice = f"Content regenerated with {regenerated.generated_by}."
                     location = f'/draft/{urllib.parse.quote(draft_id)}?notice={urllib.parse.quote(notice)}'

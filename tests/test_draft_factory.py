@@ -26,12 +26,14 @@ class TestDraftFactory(unittest.TestCase):
             "news",
             generator_name="llm",
             generation_options={"tone": "direct", "language": "russian"},
+            content_brief="Use source notes.",
             draft_id="draft_test",
         )
 
         self.assertEqual(draft.id, "draft_test")
         self.assertEqual(draft.telegram_text, "Telegram")
         self.assertEqual(draft.generated_by, "llm")
+        self.assertEqual(draft.content_brief, "Use source notes.")
         self.assertEqual(draft.generation_options["tone"], "direct")
         self.assertEqual(draft.generation_options["language"], "russian")
         mock_save.assert_called_once_with(draft)
@@ -69,9 +71,11 @@ class TestDraftFactory(unittest.TestCase):
             "draft_test",
             generator_name="llm",
             generation_options={"tone": "educational", "length": "long"},
+            content_brief="Updated brief",
         )
 
         self.assertEqual(updated.generated_by, "llm")
+        self.assertEqual(updated.content_brief, "Updated brief")
         self.assertEqual(updated.generation_options["tone"], "educational")
         self.assertEqual(updated.generation_options["length"], "long")
         self.assertEqual(updated.telegram_text, "Telegram")

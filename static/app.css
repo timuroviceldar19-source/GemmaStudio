@@ -288,6 +288,10 @@ textarea {
     resize: vertical;
 }
 
+.brief-input {
+    min-height: 92px;
+}
+
 button,
 .btn {
     display: inline-flex;

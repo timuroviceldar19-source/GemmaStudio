@@ -52,6 +52,17 @@ class TestContentValidation(unittest.TestCase):
                 "hook_variants": ["Hook"],
             })
 
+    def test_validate_generated_package_rejects_serialized_text_objects(self):
+        with self.assertRaisesRegex(ValueError, "plain text"):
+            validate_generated_package({
+                "telegram_text": "{'title': 'Bad', 'text': ['Nested']}",
+                "threads_text": "Threads",
+                "instagram_caption": "Instagram",
+                "hashtags": ["#ai"],
+                "alt_text": "Alt text",
+                "hook_variants": ["Hook"],
+            })
+
 
 if __name__ == "__main__":
     unittest.main()

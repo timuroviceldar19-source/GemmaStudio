@@ -17,25 +17,86 @@ from studio.draft_filters import filter_drafts, summarize_drafts
 HTML_TEMPLATE = """<!DOCTYPE html>
 <html>
 <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>GemmaStudio</title>
+    <link rel="icon" href="data:,">
     <link rel="stylesheet" href="/static/app.css">
     <script src="/static/app.js" defer></script>
 </head>
 <body>
-    <div class="app-shell">
-        <header class="header">
-            <div>
-                <h1>GemmaStudio</h1>
-                <p>Local Draft Studio</p>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <a href="/" class="brand">
+                <span class="brand-mark">G</span>
+                <span>
+                    <strong>GemmaStudio</strong>
+                    <small>AI Content OS</small>
+                </span>
+            </a>
+            <nav class="side-nav" aria-label="Primary">
+                <a href="/" class="active"><span>Dashboard</span></a>
+                <a href="/"><span>Drafts</span></a>
+                <a href="/?status=ready"><span>Queue</span></a>
+                <a href="/"><span>Analytics</span></a>
+                <a href="/"><span>Assets</span></a>
+                <a href="/"><span>Settings</span></a>
+            </nav>
+            <div class="sidebar-card">
+                <span class="eyebrow">Safety Boundary</span>
+                <p>Manual publishing only. No Meta auto-posting, stored sessions, or browser automation.</p>
             </div>
-            <a href="/" class="header-link">Dashboard</a>
-        </header>
-        {content}
+        </aside>
+        <div class="app-frame">
+            <header class="topbar">
+                <div>
+                    <span class="eyebrow">Creator workspace</span>
+                    <h1>GemmaStudio</h1>
+                </div>
+                <div class="topbar-actions">
+                    <span class="system-pill">Local only</span>
+                    <a href="/" class="header-link">Dashboard</a>
+                </div>
+            </header>
+            {content}
+        </div>
     </div>
     <div id="toast" class="toast" aria-live="polite"></div>
 </body>
 </html>
 """
+
+STATUS_LABELS = {
+    "draft": "Needs Review",
+    "approved": "Approved",
+    "ready": "Ready",
+    "posted_manually": "Published Manually",
+    "archived": "Archived",
+    "needs_revision": "Needs Revision",
+}
+
+CONTENT_TYPE_LABELS = {
+    "ai_tool": "AI Tool",
+    "tutorial": "Tutorial",
+    "news": "News",
+}
+
+GENERATOR_LABELS = {
+    "unknown": "Source Unknown",
+    "deterministic": "Template Draft",
+    "llm": "AI Generated",
+}
+
+QUALITY_LABELS = {
+    "not_checked": "Not Checked",
+    "ok": "Quality OK",
+    "needs_work": "Needs Work",
+}
+
+MANUAL_STATUS_LABELS = {
+    "not_posted": "Not Posted",
+    "posted_manually": "Published Manually",
+}
 
 CONTENT_TYPE_FILTERS = [
     ("All Types", None),
@@ -48,6 +109,51 @@ GENERATOR_OPTIONS = [
     ("Deterministic", "deterministic"),
     ("LLM", "llm"),
 ]
+
+WORKFLOW_STEPS = [
+    ("Generate", "Create or regenerate the draft package."),
+    ("Review", "Run quality checks and inspect platform previews."),
+    ("Edit", "Tune captions, hooks, hashtags, and alt text."),
+    ("Preview", "Copy or export the reviewed package."),
+    ("Publish", "Open platforms and publish manually."),
+]
+
+
+def friendly_status(value):
+    return STATUS_LABELS.get(value, str(value or "unknown").replace("_", " ").title())
+
+
+def friendly_content_type(value):
+    return CONTENT_TYPE_LABELS.get(value, str(value or "unknown").replace("_", " ").title())
+
+
+def friendly_generator(value):
+    return GENERATOR_LABELS.get(value, str(value or "unknown").replace("_", " ").title())
+
+
+def friendly_quality(value):
+    return QUALITY_LABELS.get(value, str(value or "not_checked").replace("_", " ").title())
+
+
+def friendly_manual_status(value):
+    return MANUAL_STATUS_LABELS.get(value, str(value or "not_posted").replace("_", " ").title())
+
+
+def render_badge(kind, raw_value, label=None):
+    raw = html.escape(str(raw_value or "unknown"))
+    display = html.escape(label or str(raw_value or "unknown"))
+    return f'<span class="badge badge-{kind} badge-{kind}-{raw}">{display}</span>'
+
+
+def render_workflow_steps(active_index=1):
+    content = '<div class="workflow-steps">'
+    for index, (label, detail) in enumerate(WORKFLOW_STEPS, start=1):
+        active_class = ' active' if index == active_index else ''
+        content += f'<div class="workflow-step{active_class}">'
+        content += f'<span>{index}</span><strong>{html.escape(label)}</strong><small>{html.escape(detail)}</small>'
+        content += '</div>'
+    content += '</div>'
+    return content
 
 
 def build_filter_url(status_filter=None, content_type_filter=None, query=None):
@@ -63,11 +169,39 @@ def build_filter_url(status_filter=None, content_type_filter=None, query=None):
 
 
 def render_summary(summary, filtered_count):
+    total = summary["total"]
+    approved = summary["by_status"].get("approved", 0) + summary["by_status"].get("ready", 0)
+    approval_rate = round((approved / total) * 100) if total else 0
+    queue_health = summary["by_status"].get("ready", 0) + summary["by_status"].get("draft", 0)
     content = '<div class="summary-strip">'
-    content += f'<div><strong>{summary["total"]}</strong><span>Total Drafts</span></div>'
+    content += f'<div><strong>{total}</strong><span>Total Drafts</span></div>'
     content += f'<div><strong>{filtered_count}</strong><span>Visible</span></div>'
     content += f'<div><strong>{summary["assets"]}</strong><span>Assets</span></div>'
-    content += f'<div><strong>{summary["by_status"].get("posted_manually", 0)}</strong><span>Posted Manually</span></div>'
+    content += f'<div><strong>{approval_rate}%</strong><span>Approval Rate</span></div>'
+    content += f'<div><strong>{queue_health}</strong><span>Queue Health</span></div>'
+    content += '</div>'
+    return content
+
+
+def render_ai_recommendations(summary):
+    ready = summary["by_status"].get("ready", 0)
+    drafts = summary["by_status"].get("draft", 0)
+    needs_revision = summary["by_status"].get("needs_revision", 0)
+    top_type = "None yet"
+    if summary["by_content_type"]:
+        top_type = friendly_content_type(max(summary["by_content_type"], key=summary["by_content_type"].get))
+
+    content = '<div class="insight-grid">'
+    content += '<div class="insight-card"><span class="eyebrow">AI Recommendation</span>'
+    if needs_revision:
+        content += f'<p>{needs_revision} draft(s) need revision. Run quality checks before exporting.</p>'
+    elif drafts:
+        content += f'<p>{drafts} draft(s) are waiting for review. Approve the strongest ones before manual publishing.</p>'
+    else:
+        content += '<p>Your reviewed queue is clear. Generate a new batch with a concrete brief.</p>'
+    content += '</div>'
+    content += f'<div class="insight-card"><span class="eyebrow">Best Content Type</span><p>{html.escape(top_type)}</p></div>'
+    content += f'<div class="insight-card"><span class="eyebrow">Ready Queue</span><p>{ready} package(s) ready for manual publishing.</p></div>'
     content += '</div>'
     return content
 
@@ -101,8 +235,7 @@ def render_generation_options_summary(options=None):
 
 def render_quality_badge(quality_check=None):
     quality = normalize_quality_check(quality_check)
-    status = html.escape(quality["status"])
-    return f'<span class="badge badge-quality badge-quality-{status}">{status}</span>'
+    return render_badge("quality", quality["status"], friendly_quality(quality["status"]))
 
 
 def render_quality_issues(quality_check=None):
@@ -128,10 +261,16 @@ def render_list(status_filter=None, content_type_filter=None, query=None, error=
     drafts = filter_drafts(all_drafts, status_filter=status_filter, content_type_filter=content_type_filter, query=query)
     summary = summarize_drafts(all_drafts)
         
-    content = '<main class="page">'
+    content = '<main class="page dashboard-page">'
+    content += '<section class="command-hero">'
+    content += '<div><span class="eyebrow">AI Content Operating System</span>'
+    content += '<h2>Generate, review, and ship creator content from one local workspace.</h2>'
+    content += '<p>Keep AI assistance, human approval, assets, and manual publishing actions in a clear production flow.</p></div>'
+    content += '<div class="hero-metric"><strong>5</strong><span>Workflow stages</span></div>'
+    content += '</section>'
     content += '<section class="dashboard-grid">'
     content += '<div class="platform-section create-panel">'
-    content += '<h2>Create New Draft</h2>'
+    content += '<div class="section-heading"><div><span class="eyebrow">Step 1</span><h2>Generate Draft</h2></div></div>'
     if error:
         content += f'<div class="notice notice-error">{html.escape(error)}</div>'
     content += '<form method="POST" action="/create">'
@@ -154,8 +293,9 @@ def render_list(status_filter=None, content_type_filter=None, query=None, error=
     content += '</div>'
     
     content += '<div class="dashboard-overview">'
-    content += '<h2>Drafts</h2>'
+    content += '<div class="section-heading"><div><span class="eyebrow">System Overview</span><h2>Draft Command Center</h2></div></div>'
     content += render_summary(summary, len(drafts))
+    content += render_ai_recommendations(summary)
     content += '</div>'
     content += '</section>'
     
@@ -197,9 +337,9 @@ def render_list(status_filter=None, content_type_filter=None, query=None, error=
         content += '<p>No drafts found.</p>'
     for d in drafts:
         topic_esc = html.escape(d.topic)
-        status_esc = html.escape(d.status)
-        type_esc = html.escape(d.content_type)
-        generated_by_esc = html.escape(getattr(d, "generated_by", "unknown"))
+        status_label = friendly_status(d.status)
+        type_label = friendly_content_type(d.content_type)
+        generated_by = getattr(d, "generated_by", "unknown")
         id_quote = urllib.parse.quote(d.id)
         asset_count = len(d.assets) if hasattr(d, 'assets') and d.assets else 0
         
@@ -207,12 +347,12 @@ def render_list(status_filter=None, content_type_filter=None, query=None, error=
         content += f'<div class="draft-info">'
         content += f'<h3><a href="/draft/{id_quote}">{topic_esc}</a></h3>'
         content += f'<div class="draft-meta">'
-        content += f'<span class="badge badge-status">{status_esc}</span>'
-        content += f'<span class="badge badge-type">{type_esc}</span>'
-        content += f'<span class="badge badge-generator">{generated_by_esc}</span>'
+        content += render_badge("status", d.status, status_label)
+        content += render_badge("type", d.content_type, type_label)
+        content += render_badge("generator", generated_by, friendly_generator(generated_by))
         content += render_quality_badge(getattr(d, "quality_check", {}))
         if asset_count > 0:
-            content += f'<span class="badge badge-assets">{asset_count} Asset(s)</span>'
+            content += render_badge("assets", "attached", f"{asset_count} Asset(s)")
         content += f'</div>'
         content += f'<div class="draft-created">Created: {d.created_at}</div>'
         content += f'</div>'
@@ -228,8 +368,9 @@ def render_draft(draft_id, error=None, notice=None):
     topic_esc = html.escape(d.topic)
     brief_esc = html.escape(getattr(d, "content_brief", "") or "")
     id_esc = html.escape(d.id)
-    type_esc = html.escape(d.content_type)
-    generated_by_esc = html.escape(getattr(d, "generated_by", "unknown"))
+    type_esc = html.escape(friendly_content_type(d.content_type))
+    generated_by = getattr(d, "generated_by", "unknown")
+    generated_by_esc = html.escape(friendly_generator(generated_by))
     generation_options_esc = render_generation_options_summary(getattr(d, "generation_options", {}))
     quality = normalize_quality_check(getattr(d, "quality_check", {}))
     quality_checked_at_esc = html.escape(quality.get("checked_at", "") or "Never")
@@ -241,8 +382,10 @@ def render_draft(draft_id, error=None, notice=None):
     alt_text_esc = html.escape(d.alt_text)
     hooks_text_esc = html.escape("\n".join(d.hook_variants))
     
-    insta_status = html.escape(d.manual_posting.get('instagram', {}).get('status', 'not_posted'))
-    threads_status = html.escape(d.manual_posting.get('threads', {}).get('status', 'not_posted'))
+    insta_status_raw = d.manual_posting.get('instagram', {}).get('status', 'not_posted')
+    threads_status_raw = d.manual_posting.get('threads', {}).get('status', 'not_posted')
+    insta_status = html.escape(friendly_manual_status(insta_status_raw))
+    threads_status = html.escape(friendly_manual_status(threads_status_raw))
 
     content = '<main class="page detail-page">'
     content += '<section class="detail-hero">'
@@ -250,9 +393,9 @@ def render_draft(draft_id, error=None, notice=None):
     content += '<a href="/" class="back-link">&larr; Back to drafts</a>'
     content += f'<h2>{topic_esc}</h2>'
     content += '<div class="draft-meta">'
-    content += f'<span class="badge badge-status">{html.escape(d.status)}</span>'
-    content += f'<span class="badge badge-type">{type_esc}</span>'
-    content += f'<span class="badge badge-generator">{generated_by_esc}</span>'
+    content += render_badge("status", d.status, friendly_status(d.status))
+    content += render_badge("type", d.content_type, friendly_content_type(d.content_type))
+    content += render_badge("generator", generated_by, friendly_generator(generated_by))
     content += render_quality_badge(quality)
     content += '</div>'
     content += '</div>'
@@ -267,20 +410,36 @@ def render_draft(draft_id, error=None, notice=None):
     if notice:
         content += f'<div class="notice notice-success">{html.escape(notice)}</div>'
 
+    content += render_workflow_steps(active_index=2)
+
     content += '<section class="workspace-grid">'
     content += '<div class="workspace-main">'
 
-    # Instagram Section
-    content += '<div class="platform-section platform-card">'
+    # Platform preview tabs
+    content += '<div class="platform-section platform-card preview-shell" data-tabs>'
     content += '<div class="section-heading">'
-    content += '<div><h3>Instagram</h3>'
-    content += f'<p>Manual Status: <span class="badge badge-status">{insta_status}</span></p></div>'
+    content += '<div><span class="eyebrow">Step 4</span><h3>Platform Preview</h3>'
+    content += '<p>Inspect how the package will read before opening each platform manually.</p></div>'
+    content += '<span class="autosave-pill">Saved locally</span>'
     content += '</div>'
-    content += f'<pre id="instagram-text">{instagram_esc}</pre>'
+    content += '<div class="tab-list" role="tablist" aria-label="Platform previews">'
+    content += '<button type="button" class="tab-button active" data-tab-target="preview-instagram">Instagram</button>'
+    content += '<button type="button" class="tab-button" data-tab-target="preview-threads">Threads</button>'
+    content += '<button type="button" class="tab-button" data-tab-target="preview-telegram">Telegram</button>'
+    content += '</div>'
+
+    content += '<div id="preview-instagram" class="tab-panel active" data-tab-panel>'
+    content += '<article class="social-preview instagram-preview">'
+    content += '<div class="social-header"><span class="avatar">G</span><div><strong>gemmastudio.creator</strong><small>AI content workspace</small></div></div>'
+    content += '<div class="instagram-media"><span>Asset Preview</span></div>'
+    content += '<div class="social-actions-row"><span>Like</span><span>Comment</span><span>Share</span><span>Save</span></div>'
+    content += f'<p id="instagram-text"><strong>gemmastudio.creator</strong> {instagram_esc}</p>'
+    content += f'<div class="manual-status">Instagram: {render_badge("manual", insta_status_raw, insta_status)}</div>'
+    content += '</article>'
     content += '<div class="actions">'
     content += '<button type="button" class="btn" onclick="copyToClipboard(\'instagram-text\')">Copy Caption</button>'
     content += '<a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Open Instagram</a>'
-    if insta_status != 'posted_manually':
+    if insta_status_raw != 'posted_manually':
         content += '<form method="POST" action="/mark_posted">'
         content += f'<input type="hidden" name="draft_id" value="{id_esc}">'
         content += '<input type="hidden" name="platform" value="instagram">'
@@ -289,17 +448,18 @@ def render_draft(draft_id, error=None, notice=None):
     content += '</div>'
     content += '</div>'
 
-    # Threads Section
-    content += '<div class="platform-section platform-card">'
-    content += '<div class="section-heading">'
-    content += '<div><h3>Threads</h3>'
-    content += f'<p>Manual Status: <span class="badge badge-status">{threads_status}</span></p></div>'
-    content += '</div>'
-    content += f'<pre id="threads-text">{threads_esc}</pre>'
+    content += '<div id="preview-threads" class="tab-panel" data-tab-panel>'
+    content += '<article class="social-preview threads-preview">'
+    content += '<div class="social-header"><span class="avatar">G</span><div><strong>GemmaStudio</strong><small>@creatorops</small></div></div>'
+    content += f'<p id="threads-text">{threads_esc}</p>'
+    content += '<div class="thread-line"></div>'
+    content += '<div class="social-actions-row"><span>Reply</span><span>Repost</span><span>Quote</span><span>Share</span></div>'
+    content += f'<div class="manual-status">Threads: {render_badge("manual", threads_status_raw, threads_status)}</div>'
+    content += '</article>'
     content += '<div class="actions">'
     content += '<button type="button" class="btn" onclick="copyToClipboard(\'threads-text\')">Copy Threads Text</button>'
     content += '<a href="https://www.threads.net/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Open Threads</a>'
-    if threads_status != 'posted_manually':
+    if threads_status_raw != 'posted_manually':
         content += '<form method="POST" action="/mark_posted">'
         content += f'<input type="hidden" name="draft_id" value="{id_esc}">'
         content += '<input type="hidden" name="platform" value="threads">'
@@ -308,12 +468,19 @@ def render_draft(draft_id, error=None, notice=None):
     content += '</div>'
     content += '</div>'
 
-    # Telegram Section
-    content += '<div class="platform-section platform-card">'
-    content += '<div class="section-heading"><h3>Telegram</h3></div>'
-    content += f'<pre id="telegram-text">{telegram_esc}</pre>'
+    content += '<div id="preview-telegram" class="tab-panel" data-tab-panel>'
+    content += '<article class="social-preview telegram-preview">'
+    content += '<div class="telegram-chat">'
+    content += '<div class="telegram-bubble">'
+    content += '<strong>GemmaStudio Channel</strong>'
+    content += f'<p id="telegram-text">{telegram_esc}</p>'
+    content += '<small>Now · manual send</small>'
+    content += '</div>'
+    content += '</div>'
+    content += '</article>'
     content += '<div class="actions">'
     content += '<button type="button" class="btn" onclick="copyToClipboard(\'telegram-text\')">Copy Telegram Text</button>'
+    content += '</div>'
     content += '</div>'
     content += '</div>'
 
@@ -386,7 +553,7 @@ def render_draft(draft_id, error=None, notice=None):
     for status in ALLOWED_STATUSES:
         status_esc = html.escape(status)
         selected = 'selected' if d.status == status else ''
-        content += f'<option value="{status_esc}" {selected}>{status_esc}</option>'
+        content += f'<option value="{status_esc}" {selected}>{html.escape(friendly_status(status))}</option>'
     content += '</select></div>'
     content += '<button type="submit" class="btn-success">Update Status</button>'
     content += '</form>'

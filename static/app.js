@@ -20,3 +20,23 @@ function showToast(message) {
         toast.classList.remove('visible');
     }, 1800);
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-tabs]').forEach(tabs => {
+        const buttons = tabs.querySelectorAll('[data-tab-target]');
+        const panels = tabs.querySelectorAll('[data-tab-panel]');
+
+        buttons.forEach(button => {
+            button.addEventListener('click', () => {
+                buttons.forEach(item => item.classList.remove('active'));
+                panels.forEach(panel => panel.classList.remove('active'));
+
+                button.classList.add('active');
+                const target = tabs.querySelector(`#${button.dataset.tabTarget}`);
+                if (target) {
+                    target.classList.add('active');
+                }
+            });
+        });
+    });
+});

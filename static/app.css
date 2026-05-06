@@ -34,6 +34,13 @@ pre { white-space: pre-wrap; background: #fff; padding: 1rem; border: 1px solid 
 .badge-type { background: #17a2b8; }
 .badge-assets { background: #28a745; }
 .badge-generator { background: #495057; }
+.badge-quality { background: #6c757d; }
+.badge-quality-ok { background: #198754; }
+.badge-quality-needs_work { background: #dc3545; }
+.badge-quality-not_checked { background: #6c757d; }
+.quality-issues { margin: 0 0 1rem 0; padding-left: 1.25rem; }
+.quality-issues li { margin-bottom: 0.5rem; }
+.quality-severity { display: inline-block; min-width: 4rem; color: #842029; font-weight: bold; text-transform: uppercase; font-size: 0.75rem; }
 
 /* Filters */
 .filters { margin-bottom: 2rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }

@@ -19,6 +19,11 @@ class Draft:
     topic: str
     generated_by: str = "unknown"
     generation_options: Dict[str, str] = field(default_factory=dict)
+    quality_check: Dict[str, Any] = field(default_factory=lambda: {
+        "status": "not_checked",
+        "issues": [],
+        "checked_at": "",
+    })
     telegram_text: str = ""
     threads_text: str = ""
     instagram_caption: str = ""
@@ -41,6 +46,7 @@ class Draft:
             "topic": self.topic,
             "generated_by": self.generated_by,
             "generation_options": self.generation_options,
+            "quality_check": self.quality_check,
             "telegram_text": self.telegram_text,
             "threads_text": self.threads_text,
             "instagram_caption": self.instagram_caption,

@@ -12,6 +12,7 @@ All notable changes to GemmaStudio are documented here.
 - Manual content regeneration from the draft detail page.
 - Prompt controls for tone, length, audience, and language.
 - Matching prompt-control flags for the LLM smoke command.
+- Local draft quality checks with `ok`, `needs_work`, and `not_checked` states.
 
 ### Fixed
 

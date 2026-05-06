@@ -10,6 +10,7 @@ from studio.storage import get_draft, save_draft, init_storage
 from studio.config import load_env_file
 from studio.draft_factory import create_draft_from_topic, regenerate_draft_content, DraftCreationError
 from studio.generation_options import get_generation_option_fields
+from studio.quality import check_draft_quality, reset_quality_check
 from studio.rendering import render_list, render_draft
 from studio.exporter import export_draft_package, get_exports_dir, sanitize_export_filename, is_within_directory
 from studio.demo import seed_demo_drafts
@@ -280,10 +281,29 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
                     hooks_list = [h.strip() for h in hook_variants_str.replace('\r\n', '\n').split('\n') if h.strip()]
                     draft.hook_variants = hooks_list
                     
+                    reset_quality_check(draft)
                     draft.updated_at = datetime.datetime.utcnow().isoformat()
                     save_draft(draft)
             self.send_response(303)
             self.send_header('Location', f'/draft/{urllib.parse.quote(draft_id)}')
+            self.end_headers()
+
+        elif self.path == '/check_quality':
+            draft_id = params.get('draft_id', [''])[0]
+            if draft_id:
+                draft = get_draft(draft_id)
+                if draft:
+                    result = check_draft_quality(draft)
+                    draft.updated_at = datetime.datetime.utcnow().isoformat()
+                    save_draft(draft)
+                    notice = f"Quality check: {result['status']}."
+                    location = f'/draft/{urllib.parse.quote(draft_id)}?notice={urllib.parse.quote(notice)}'
+                else:
+                    location = '/?error=Draft%20not%20found.'
+            else:
+                location = '/?error=Draft%20ID%20is%20required.'
+            self.send_response(303)
+            self.send_header('Location', location)
             self.end_headers()
 
         elif self.path == '/regenerate_content':

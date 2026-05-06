@@ -1,5 +1,6 @@
 from .models import ALLOWED_STATUSES
 from .generation_options import get_generation_option_choices, get_generation_option_fields
+from .quality import QUALITY_STATUSES
 
 ALLOWED_MANUAL_POSTING_STATUSES = ["not_posted", "posted_manually"]
 ALLOWED_GENERATORS = ["unknown", "deterministic", "llm"]
@@ -28,6 +29,16 @@ def validate_draft(data: dict) -> list[str]:
             allowed_values = {value for value, _label in get_generation_option_choices(field)}
             if generation_options[field] not in allowed_values:
                 errors.append(f"Invalid generation option value for {field}: {generation_options[field]}")
+
+    quality_check = data.get("quality_check", {})
+    if not isinstance(quality_check, dict):
+        errors.append("quality_check must be a dictionary.")
+    else:
+        quality_status = quality_check.get("status", "not_checked")
+        if quality_status not in QUALITY_STATUSES:
+            errors.append(f"Invalid quality_check status: {quality_status}")
+        if not isinstance(quality_check.get("issues", []), list):
+            errors.append("quality_check issues must be a list.")
         
     manual_posting = data.get("manual_posting", {})
     if not isinstance(manual_posting, dict):

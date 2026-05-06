@@ -69,6 +69,7 @@ class TestStorage(unittest.TestCase):
         self.assertIsNotNone(retrieved)
         self.assertEqual(retrieved.generated_by, "unknown")
         self.assertEqual(retrieved.generation_options, {})
+        self.assertEqual(retrieved.quality_check["status"], "not_checked")
 
 if __name__ == "__main__":
     unittest.main()

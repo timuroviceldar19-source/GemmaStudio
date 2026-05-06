@@ -4,6 +4,7 @@ import uuid
 from studio.generation_options import normalize_generation_options
 from studio.generation_service import GenerationServiceError, generate_content_package, normalize_generator_name
 from studio.models import Draft
+from studio.quality import reset_quality_check
 from studio.storage import get_draft, save_draft
 
 
@@ -19,6 +20,7 @@ def apply_generated_content(draft, generated_content, generated_by):
     draft.alt_text = generated_content["alt_text"]
     draft.hook_variants = generated_content["hook_variants"]
     draft.generated_by = generated_by
+    reset_quality_check(draft)
     draft.updated_at = datetime.datetime.utcnow().isoformat()
     return draft
 

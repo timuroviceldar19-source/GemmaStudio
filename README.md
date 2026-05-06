@@ -37,6 +37,7 @@ Allowed actions:
 - Export a draft as a safe local zip package.
 - Optionally generate content through an env-configured LLM provider.
 - Tune LLM prompts with tone, length, audience, and language controls.
+- Run local draft quality checks before manual publishing.
 - Persist local data with atomic JSON writes.
 - Run entirely on the Python standard library.
 
@@ -98,6 +99,12 @@ LLM output is validated before a draft is saved. If the provider fails, returns 
 
 The create and regenerate forms include prompt controls for tone, length, audience, and language. These controls are stored with each draft and sent to the LLM provider during generation.
 
+## Quality Checks
+
+Draft detail pages include a local **Check Quality** action. It checks for empty package fields, long Threads or Instagram text, weak alt text, too few or duplicated hashtags, missing `#` prefixes, and missing or duplicated hooks.
+
+This is a local readiness check, not a Meta policy or publishing API check.
+
 Test your LLM configuration without saving a draft:
 
 ```powershell
@@ -141,6 +148,7 @@ studio/models.py        Draft model and statuses
 studio/storage.py       Atomic local JSON persistence
 studio/generator.py     Deterministic package generation
 studio/generation_options.py Prompt control normalization
+studio/quality.py       Local package readiness checks
 studio/rendering.py     HTML rendering
 studio/assets.py        Local image asset path safety
 studio/exporter.py      Safe zip export generation

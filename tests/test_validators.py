@@ -10,6 +10,7 @@ class TestValidators(unittest.TestCase):
             "content_type": "ai_tool",
             "generated_by": "llm",
             "generation_options": {"tone": "direct", "language": "russian"},
+            "quality_check": {"status": "ok", "issues": [], "checked_at": "now"},
             "manual_posting": {
                 "instagram": {"status": "not_posted"},
                 "threads": {"status": "posted_manually"}
@@ -85,6 +86,36 @@ class TestValidators(unittest.TestCase):
         }
         errors = validate_draft(data)
         self.assertIn("Invalid generation option value for tone: loud", errors)
+
+    def test_invalid_quality_check_status(self):
+        data = {
+            "id": "draft_1",
+            "status": "draft",
+            "topic": "AI",
+            "content_type": "ai_tool",
+            "quality_check": {"status": "unknown", "issues": []},
+            "manual_posting": {
+                "instagram": {"status": "not_posted"},
+                "threads": {"status": "not_posted"}
+            }
+        }
+        errors = validate_draft(data)
+        self.assertIn("Invalid quality_check status: unknown", errors)
+
+    def test_invalid_quality_check_issues(self):
+        data = {
+            "id": "draft_1",
+            "status": "draft",
+            "topic": "AI",
+            "content_type": "ai_tool",
+            "quality_check": {"status": "ok", "issues": "bad"},
+            "manual_posting": {
+                "instagram": {"status": "not_posted"},
+                "threads": {"status": "not_posted"}
+            }
+        }
+        errors = validate_draft(data)
+        self.assertIn("quality_check issues must be a list.", errors)
 
 if __name__ == "__main__":
     unittest.main()

@@ -4,6 +4,16 @@ GemmaStudio is a Meta-safe local content studio for preparing social media publi
 
 It helps a creator generate, review, edit, export, and manually publish content while keeping platform-risky actions outside the application.
 
+## Preview
+
+| Dashboard | Analytics |
+|-----------|-----------|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Analytics](docs/screenshots/analytics.png) |
+
+| Asset Manager | Decision Log |
+|---------------|--------------|
+| ![Asset Manager](docs/screenshots/asset_manager.png) | ![Decision Log](docs/screenshots/decision_log.png) |
+
 ## Why This Exists
 
 Meta platforms can be strict about automated posting, browser automation, cookies, and fake user behavior. GemmaStudio deliberately avoids those paths. It automates content preparation, not publication.

@@ -88,25 +88,40 @@
 - Generated package validation before saving.
 - Failure handling that avoids empty drafts.
 
-## Next
-
 ### Milestone 12 - Review Notes And Quality Checklist
 
 - Add per-draft notes.
 - Add content quality checklist fields.
-- Track revision decisions without platform integrations.
+- Track revision decisions with a timestamped decision log.
 
 ### Milestone 13 - Local Insights
 
 - Add simple local analytics by content type, status, and posting state.
 - Keep data local.
-- Avoid any Meta scraping or automated metrics collection.
+- Add dedicated Analytics and Asset Manager views.
 
 ### Milestone 14 - Python 3.13 Compatibility
 
-- Replace deprecated `cgi.FieldStorage`.
-- Keep standard-library-only behavior if practical.
+- Replace deprecated `cgi.FieldStorage` with `email.parser`-based custom parser.
+- Keep standard-library-only behavior.
 - Add multipart parser tests.
+
+## Completed Milestones Summary
+- Milestone 0: Product Contract
+- Milestone 1: Local Draft Studio
+- Milestone 2: Draft Creation logic
+- Milestone 3: Web UI
+- Milestone 4: Storage
+- Milestone 5: Exporter
+- Milestone 6: Quality
+- Milestone 7: Assets
+- Milestone 8: LLM Providers
+- Milestone 9: Generation Options
+- Milestone 10: Demo Content
+- Milestone 11: LLM Smoke Tests
+- Milestone 12: Review Notes and Decision Log
+- Milestone 13: Local Analytics
+- Milestone 14: Python 3.13 compatibility
 
 ## Long-Term Options
 

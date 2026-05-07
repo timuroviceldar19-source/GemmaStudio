@@ -62,6 +62,41 @@ def create_draft_from_topic(
         generation_options=normalized_options,
     )
     apply_generated_content(draft, generated_content, selected_generator)
+    
+    from studio.config import get_config_value
+    if get_config_value("TOGETHER_API_KEY"):
+        from studio.image_generator import generate_image_with_together
+        import studio.assets as assets
+        import os
+        try:
+            image_prompt = draft.hook_variants[0] if draft.hook_variants else draft.topic
+            image_bytes = generate_image_with_together(image_prompt)
+            outputs_dir = assets.get_draft_images_dir(draft.id)
+            if outputs_dir:
+                os.makedirs(outputs_dir, exist_ok=True)
+                sanitized_prompt = assets.sanitize_filename(image_prompt[:30].replace(' ', '_'))
+                if not sanitized_prompt:
+                    sanitized_prompt = "generated"
+                base_filename = f"flux_{sanitized_prompt}.png"
+                final_filename, filepath = assets.generate_unique_filename(outputs_dir, base_filename)
+                
+                with open(filepath, 'wb') as f:
+                    f.write(image_bytes)
+                        
+                rel_path = f"outputs/images/{draft.id}/{final_filename}"
+                if not getattr(draft, 'assets', None):
+                    draft.assets = []
+                    
+                draft.assets.append({
+                    "kind": "image",
+                    "path": rel_path,
+                    "filename": final_filename
+                })
+                draft.updated_at = datetime.datetime.utcnow().isoformat()
+        except Exception:
+            # Silently fail auto-generation so we don't break draft creation
+            pass
+            
     save_draft(draft)
     return draft
 

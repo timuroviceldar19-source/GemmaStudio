@@ -41,10 +41,33 @@ def summarize_drafts(drafts):
         "assets": 0,
         "by_status": {},
         "by_content_type": {},
+        "by_generator": {},
+        "by_quality": {"ok": 0, "needs_work": 0, "not_checked": 0},
+        "posting": {
+            "instagram_posted": 0,
+            "threads_posted": 0,
+        },
     }
     for draft in drafts:
         summary["total"] += 1
         summary["assets"] += len(draft.assets) if getattr(draft, "assets", None) else 0
-        summary["by_status"][draft.status] = summary["by_status"].get(draft.status, 0) + 1
-        summary["by_content_type"][draft.content_type] = summary["by_content_type"].get(draft.content_type, 0) + 1
+        
+        st = draft.status or "unknown"
+        summary["by_status"][st] = summary["by_status"].get(st, 0) + 1
+        
+        ct = draft.content_type or "unknown"
+        summary["by_content_type"][ct] = summary["by_content_type"].get(ct, 0) + 1
+        
+        gen = getattr(draft, "generated_by", "unknown")
+        summary["by_generator"][gen] = summary["by_generator"].get(gen, 0) + 1
+        
+        q = getattr(draft, "quality_check", {}).get("status", "not_checked")
+        summary["by_quality"][q] = summary["by_quality"].get(q, 0) + 1
+        
+        mp = getattr(draft, "manual_posting", {})
+        if mp.get("instagram", {}).get("status") == "posted_manually":
+            summary["posting"]["instagram_posted"] += 1
+        if mp.get("threads", {}).get("status") == "posted_manually":
+            summary["posting"]["threads_posted"] += 1
+            
     return summary

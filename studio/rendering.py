@@ -35,12 +35,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                 </span>
             </a>
             <nav class="side-nav" aria-label="Primary">
-                <a href="/" class="active"><span>Dashboard</span></a>
-                <a href="/"><span>Drafts</span></a>
+                <a href="/"><span>Dashboard</span></a>
+                <a href="/?status=draft"><span>Drafts</span></a>
                 <a href="/?status=ready"><span>Queue</span></a>
-                <a href="/"><span>Analytics</span></a>
-                <a href="/"><span>Assets</span></a>
-                <a href="/"><span>Settings</span></a>
+                <a href="/analytics"><span>Analytics</span></a>
+                <a href="/assets_manager"><span>Assets</span></a>
             </nav>
             <div class="sidebar-card">
                 <span class="eyebrow">Safety Boundary</span>
@@ -387,6 +386,9 @@ def render_draft(draft_id, error=None, notice=None):
     insta_status = html.escape(friendly_manual_status(insta_status_raw))
     threads_status = html.escape(friendly_manual_status(threads_status_raw))
 
+    notes_esc = html.escape(getattr(d, "notes", "") or "")
+    checklist = getattr(d, "manual_checklist", {}) or {}
+
     content = '<main class="page detail-page">'
     content += '<section class="detail-hero">'
     content += '<div>'
@@ -428,10 +430,19 @@ def render_draft(draft_id, error=None, notice=None):
     content += '<button type="button" class="tab-button" data-tab-target="preview-telegram">Telegram</button>'
     content += '</div>'
 
+    insta_media_html = '<span>Asset Preview</span>'
+    if getattr(d, 'assets', []):
+        for asset in d.assets:
+            if isinstance(asset, dict) and asset.get('kind') == 'image':
+                filename_esc = html.escape(asset.get('filename', ''))
+                asset_url = f"/assets/{urllib.parse.quote(d.id)}/{urllib.parse.quote(asset.get('filename', ''))}"
+                insta_media_html = f'<img src="{asset_url}" alt="{filename_esc}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />'
+                break
+
     content += '<div id="preview-instagram" class="tab-panel active" data-tab-panel>'
     content += '<article class="social-preview instagram-preview">'
     content += '<div class="social-header"><span class="avatar">G</span><div><strong>gemmastudio.creator</strong><small>AI content workspace</small></div></div>'
-    content += '<div class="instagram-media"><span>Asset Preview</span></div>'
+    content += f'<div class="instagram-media" style="padding: 0; overflow: hidden;">{insta_media_html}</div>'
     content += '<div class="social-actions-row"><span>Like</span><span>Comment</span><span>Share</span><span>Save</span></div>'
     content += f'<p id="instagram-text"><strong>gemmastudio.creator</strong> {instagram_esc}</p>'
     content += f'<div class="manual-status">Instagram: {render_badge("manual", insta_status_raw, insta_status)}</div>'
@@ -533,6 +544,8 @@ def render_draft(draft_id, error=None, notice=None):
     content += f'<textarea name="alt_text">{alt_text_esc}</textarea></div>'
     content += '<div class="form-group"><label>Hook Variants (one per line)</label>'
     content += f'<textarea name="hook_variants">{hooks_text_esc}</textarea></div>'
+    content += '<div class="form-group"><label>Review Notes (Internal)</label>'
+    content += f'<textarea name="notes" placeholder="Add custom notes here...">{notes_esc}</textarea></div>'
     content += '<button type="submit" class="btn-success">Save Content</button>'
     content += '</form>'
     content += '</div>'
@@ -540,7 +553,6 @@ def render_draft(draft_id, error=None, notice=None):
     content += '</div>'
     content += '<aside class="workspace-sidebar">'
 
-    # Draft status
     content += '<div class="side-panel">'
     content += '<h3>Workflow</h3>'
     if brief_esc:
@@ -555,8 +567,51 @@ def render_draft(draft_id, error=None, notice=None):
         selected = 'selected' if d.status == status else ''
         content += f'<option value="{status_esc}" {selected}>{html.escape(friendly_status(status))}</option>'
     content += '</select></div>'
+    content += '<div class="form-group"><label>Decision Note</label>'
+    content += '<textarea name="note" placeholder="Optional reason for status change..." style="height: 60px;"></textarea></div>'
     content += '<button type="submit" class="btn-success">Update Status</button>'
     content += '</form>'
+    content += '</div>'
+
+    # Decision Log Section
+    if getattr(d, 'decision_log', []):
+        content += '<div class="side-panel">'
+        content += '<h3>Decision Log</h3>'
+        content += '<div class="decision-log" style="font-size: 0.85em; max-height: 300px; overflow-y: auto;">'
+        for entry in reversed(d.decision_log):
+            ts = html.escape(entry.get('timestamp', ''))
+            note = html.escape(entry.get('note', ''))
+            from_st = html.escape(friendly_status(entry.get('from_status', '')))
+            to_st = html.escape(friendly_status(entry.get('to_status', '')))
+            
+            content += '<div class="log-entry" style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border-color);">'
+            content += f'<div style="color: var(--text-muted); font-size: 0.8em;">{ts}</div>'
+            content += f'<div><strong>{from_st} &rarr; {to_st}</strong></div>'
+            content += f'<div style="margin-top: 4px;">{note}</div>'
+            content += '</div>'
+        content += '</div>'
+        content += '</div>'
+
+    # Checklist Section
+    checklist_items = [
+        ("text_reviewed", "Text Reviewed"),
+        ("hooks_checked", "Hooks Checked"),
+        ("images_attached", "Images Attached"),
+        ("links_added", "Links Added")
+    ]
+    content += '<div class="side-panel">'
+    content += '<h3>Pre-flight Checklist</h3>'
+    for key, label in checklist_items:
+        checked = "checked" if checklist.get(key) else ""
+        content += '<form method="POST" action="/update_checklist" class="checklist-form" style="margin-bottom: 8px;">'
+        content += f'<input type="hidden" name="draft_id" value="{id_esc}">'
+        content += f'<input type="hidden" name="item_key" value="{key}">'
+        # We use javascript to auto-submit the form when the checkbox is clicked
+        content += f'<label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9em;">'
+        content += f'<input type="checkbox" name="is_checked" {checked} onchange="this.form.submit()">'
+        content += f'<span>{label}</span>'
+        content += '</label>'
+        content += '</form>'
     content += '</div>'
 
     # Quality Section
@@ -632,9 +687,114 @@ def render_draft(draft_id, error=None, notice=None):
     content += '<div class="form-group"><input type="file" name="asset_file" accept=".png,.jpg,.jpeg,.webp" required></div>'
     content += '<button type="submit" class="btn-success">Upload</button>'
     content += '</form>'
+
+    content += '<h4 style="margin-top: 1rem;">Generate AI Image</h4>'
+    content += '<form method="POST" action="/generate_image">'
+    content += f'<input type="hidden" name="draft_id" value="{id_esc}">'
+    
+    default_prompt = d.hook_variants[0] if getattr(d, 'hook_variants', None) else getattr(d, 'topic', '')
+    default_prompt_esc = html.escape(default_prompt)
+    
+    content += f'<div class="form-group"><textarea name="image_prompt" placeholder="Image prompt... (requires TOGETHER_API_KEY)" required>{default_prompt_esc}</textarea></div>'
+    content += '<button type="submit" class="btn btn-secondary">Generate with FLUX</button>'
+    content += '</form>'
+
     content += '</div>'
 
     content += '</aside>'
     content += '</section>'
     content += '</main>'
+    return HTML_TEMPLATE.replace("{content}", content), 200
+
+def render_analytics():
+    all_drafts = get_all_drafts()
+    summary = summarize_drafts(all_drafts)
+    
+    content = '<main class="page analytics-page">'
+    content += '<section class="detail-hero">'
+    content += '<div><span class="eyebrow">Milestone 13</span><h2>Local Insights</h2>'
+    content += '<p>Data-driven overview of your local content production.</p></div>'
+    content += '</section>'
+    
+    content += '<div class="insight-grid" style="margin-top: 2rem;">'
+    
+    # Status Chart
+    content += '<div class="insight-card"><h3>By Status</h3><ul class="stats-list">'
+    for status, count in summary["by_status"].items():
+        label = friendly_status(status)
+        percent = round((count / summary["total"]) * 100) if summary["total"] else 0
+        content += f'<li><strong>{label}</strong>: {count} ({percent}%)</li>'
+    content += '</ul></div>'
+    
+    # Content Type Chart
+    content += '<div class="insight-card"><h3>By Content Type</h3><ul class="stats-list">'
+    for ct, count in summary["by_content_type"].items():
+        label = friendly_content_type(ct)
+        percent = round((count / summary["total"]) * 100) if summary["total"] else 0
+        content += f'<li><strong>{label}</strong>: {count} ({percent}%)</li>'
+    content += '</ul></div>'
+    
+    # Generator Chart
+    content += '<div class="insight-card"><h3>By Generator</h3><ul class="stats-list">'
+    for gen, count in summary["by_generator"].items():
+        label = friendly_generator(gen)
+        percent = round((count / summary["total"]) * 100) if summary["total"] else 0
+        content += f'<li><strong>{label}</strong>: {count} ({percent}%)</li>'
+    content += '</ul></div>'
+    
+    # Quality Chart
+    content += '<div class="insight-card"><h3>By Quality</h3><ul class="stats-list">'
+    for q, count in summary["by_quality"].items():
+        label = friendly_quality(q)
+        percent = round((count / summary["total"]) * 100) if summary["total"] else 0
+        content += f'<li><strong>{label}</strong>: {count} ({percent}%)</li>'
+    content += '</ul></div>'
+    
+    # Posting Stats
+    content += '<div class="insight-card"><h3>Manual Publishing</h3><ul class="stats-list">'
+    total_posted = summary["posting"]["instagram_posted"] + summary["posting"]["threads_posted"]
+    content += f'<li><strong>Instagram Posted</strong>: {summary["posting"]["instagram_posted"]}</li>'
+    content += f'<li><strong>Threads Posted</strong>: {summary["posting"]["threads_posted"]}</li>'
+    content += f'<li><strong>Total Manual Actions</strong>: {total_posted}</li>'
+    content += '</ul></div>'
+    
+    # Asset Stats
+    content += '<div class="insight-card"><h3>Asset Management</h3><ul class="stats-list">'
+    content += f'<li><strong>Total Assets Attached</strong>: {summary["assets"]}</li>'
+    avg_assets = round(summary["assets"] / summary["total"], 1) if summary["total"] else 0
+    content += f'<li><strong>Avg Assets Per Draft</strong>: {avg_assets}</li>'
+    content += '</ul></div>'
+    
+    content += '</div>'
+    content += '</main>'
+    return HTML_TEMPLATE.replace("{content}", content), 200
+
+def render_assets_manager():
+    all_drafts = get_all_drafts()
+    content = '<main class="page assets-page">'
+    content += '<section class="detail-hero">'
+    content += '<div><span class="eyebrow">Workspace</span><h2>Asset Manager</h2>'
+    content += '<p>Review all local image assets across all drafts.</p></div>'
+    content += '</section>'
+    
+    content += '<div class="workspace-grid" style="margin-top: 2rem;">'
+    has_assets = False
+    for d in all_drafts:
+        if getattr(d, 'assets', []):
+            has_assets = True
+            for asset in d.assets:
+                if isinstance(asset, dict) and asset.get('kind') == 'image':
+                    filename = asset.get('filename', '')
+                    asset_url = f"/assets/{urllib.parse.quote(d.id)}/{urllib.parse.quote(filename)}"
+                    content += f'<div class="asset-card platform-card" style="margin-bottom: 1rem;">'
+                    content += f'<img src="{asset_url}" style="max-width: 150px; border-radius: 4px;" />'
+                    content += f'<div style="margin-top: 8px;">'
+                    content += f'<strong>{html.escape(filename)}</strong><br>'
+                    content += f'<small>Draft: <a href="/draft/{urllib.parse.quote(d.id)}">{html.escape(d.topic)}</a></small>'
+                    content += '</div></div>'
+                    
+    if not has_assets:
+        content += '<p>No assets found in any drafts.</p>'
+        
+    content += '</div></main>'
     return HTML_TEMPLATE.replace("{content}", content), 200

@@ -3,7 +3,6 @@ import socketserver
 import urllib.parse
 import datetime
 import os
-import cgi
 import mimetypes
 
 from studio.storage import get_draft, save_draft, init_storage
@@ -11,10 +10,11 @@ from studio.config import load_env_file
 from studio.draft_factory import create_draft_from_topic, regenerate_draft_content, DraftCreationError
 from studio.generation_options import get_generation_option_fields
 from studio.quality import check_draft_quality, reset_quality_check
-from studio.rendering import render_list, render_draft
+from studio.rendering import render_list, render_draft, render_analytics, render_assets_manager
 from studio.exporter import export_draft_package, get_exports_dir, sanitize_export_filename, is_within_directory
 from studio.demo import seed_demo_drafts
 import studio.assets as assets
+from studio.multipart import parse_multipart
 
 load_env_file()
 
@@ -68,6 +68,18 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
                 query=query,
                 error=error,
             ).encode('utf-8'))
+        elif path == '/analytics':
+            self.send_response(200)
+            self.send_header('Content-type', 'text/html; charset=utf-8')
+            self.end_headers()
+            html_res, code = render_analytics()
+            self.wfile.write(html_res.encode('utf-8'))
+        elif path == '/assets_manager':
+            self.send_response(200)
+            self.send_header('Content-type', 'text/html; charset=utf-8')
+            self.end_headers()
+            html_res, code = render_assets_manager()
+            self.wfile.write(html_res.encode('utf-8'))
         elif path.startswith('/static/'):
             filename = path.replace('/static/', '', 1)
             safe_base = os.path.abspath('static')
@@ -149,15 +161,7 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
         ctype = self.headers.get('Content-Type', '')
         
         if ctype.startswith('multipart/form-data'):
-            form = cgi.FieldStorage(
-                fp=self.rfile,
-                headers=self.headers,
-                environ={
-                    'REQUEST_METHOD': 'POST',
-                    'CONTENT_TYPE': self.headers['Content-Type'],
-                    'CONTENT_LENGTH': self.headers.get('Content-Length', '-1')
-                }
-            )
+            form = parse_multipart(self.rfile, self.headers)
             
             if self.path == '/upload_asset':
                 draft_id = form.getvalue('draft_id')
@@ -235,11 +239,14 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
         elif self.path == '/update_status':
             draft_id = params.get('draft_id', [''])[0]
             status = params.get('status', [''])[0]
+            note = params.get('note', [''])[0]
             if draft_id and status:
                 draft = get_draft(draft_id)
                 if draft:
-                    draft.status = status
-                    draft.updated_at = datetime.datetime.utcnow().isoformat()
+                    old_status = draft.status
+                    if not note:
+                        note = f"Status changed from {old_status} to {status}."
+                    draft.add_decision(note, from_status=old_status, to_status=status)
                     save_draft(draft)
             self.send_response(303)
             self.send_header('Location', f'/draft/{urllib.parse.quote(draft_id)}')
@@ -271,11 +278,13 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
                     hashtags_str = params.get('hashtags', [''])[0]
                     alt_text = params.get('alt_text', [''])[0]
                     hook_variants_str = params.get('hook_variants', [''])[0]
+                    notes = params.get('notes', [''])[0]
                     
                     draft.telegram_text = telegram_text.replace('\r\n', '\n')
                     draft.threads_text = threads_text.replace('\r\n', '\n')
                     draft.instagram_caption = instagram_caption.replace('\r\n', '\n')
                     draft.alt_text = alt_text.replace('\r\n', '\n')
+                    draft.notes = notes.replace('\r\n', '\n')
                     
                     hashtags_list = [h.strip() for h in hashtags_str.split(' ') if h.strip()]
                     draft.hashtags = hashtags_list
@@ -288,6 +297,66 @@ class GemmaStudioHandler(http.server.SimpleHTTPRequestHandler):
                     save_draft(draft)
             self.send_response(303)
             self.send_header('Location', f'/draft/{urllib.parse.quote(draft_id)}')
+            self.end_headers()
+
+        elif self.path == '/update_checklist':
+            draft_id = params.get('draft_id', [''])[0]
+            item_key = params.get('item_key', [''])[0]
+            is_checked = params.get('is_checked', [''])[0] == 'on'
+            if draft_id and item_key:
+                draft = get_draft(draft_id)
+                if draft:
+                    if not getattr(draft, 'manual_checklist', None):
+                        draft.manual_checklist = {}
+                    draft.manual_checklist[item_key] = is_checked
+                    draft.updated_at = datetime.datetime.utcnow().isoformat()
+                    save_draft(draft)
+            self.send_response(303)
+            self.send_header('Location', f'/draft/{urllib.parse.quote(draft_id)}')
+            self.end_headers()
+
+        elif self.path == '/generate_image':
+            draft_id = params.get('draft_id', [''])[0]
+            image_prompt = params.get('image_prompt', [''])[0]
+            if draft_id and image_prompt:
+                from studio.image_generator import generate_image_with_together, ImageGenerationError
+                try:
+                    image_bytes = generate_image_with_together(image_prompt)
+                    draft = get_draft(draft_id)
+                    if draft:
+                        outputs_dir = assets.get_draft_images_dir(draft_id)
+                        if outputs_dir:
+                            os.makedirs(outputs_dir, exist_ok=True)
+                            sanitized_prompt = assets.sanitize_filename(image_prompt[:30].replace(' ', '_'))
+                            if not sanitized_prompt:
+                                sanitized_prompt = "generated"
+                            base_filename = f"flux_{sanitized_prompt}.png"
+                            final_filename, filepath = assets.generate_unique_filename(outputs_dir, base_filename)
+                            
+                            with open(filepath, 'wb') as f:
+                                f.write(image_bytes)
+                                    
+                            rel_path = f"outputs/images/{draft_id}/{final_filename}"
+                            if not getattr(draft, 'assets', None):
+                                draft.assets = []
+                                
+                            draft.assets.append({
+                                "kind": "image",
+                                "path": rel_path,
+                                "filename": final_filename
+                            })
+                            draft.updated_at = datetime.datetime.utcnow().isoformat()
+                            save_draft(draft)
+                            location = f'/draft/{urllib.parse.quote(draft_id)}?notice=Image%20generated%20successfully.'
+                except ImageGenerationError as exc:
+                    location = f'/draft/{urllib.parse.quote(draft_id)}?error={urllib.parse.quote(str(exc))}'
+                except Exception as exc:
+                    location = f'/draft/{urllib.parse.quote(draft_id)}?error={urllib.parse.quote("Generation failed: " + str(exc))}'
+            else:
+                location = '/?error=Draft%20ID%20and%20prompt%20are%20required.'
+            
+            self.send_response(303)
+            self.send_header('Location', location)
             self.end_headers()
 
         elif self.path == '/check_quality':

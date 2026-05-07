@@ -36,6 +36,9 @@ class Draft:
         "instagram": {"status": "not_posted", "url": ""},
         "threads": {"status": "not_posted", "url": ""}
     })
+    notes: str = ""
+    manual_checklist: Dict[str, bool] = field(default_factory=dict)
+    decision_log: List[Dict[str, Any]] = field(default_factory=list)
     created_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
     updated_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
     
@@ -57,9 +60,24 @@ class Draft:
             "hook_variants": self.hook_variants,
             "assets": self.assets,
             "manual_posting": self.manual_posting,
+            "notes": self.notes,
+            "manual_checklist": self.manual_checklist,
+            "decision_log": self.decision_log,
             "created_at": self.created_at,
             "updated_at": self.updated_at
         }
+
+    def add_decision(self, note: str, from_status: str = None, to_status: str = None):
+        entry = {
+            "timestamp": datetime.utcnow().isoformat(),
+            "from_status": from_status or self.status,
+            "to_status": to_status or self.status,
+            "note": note
+        }
+        self.decision_log.append(entry)
+        self.updated_at = entry["timestamp"]
+        if to_status:
+            self.status = to_status
         
     @classmethod
     def from_dict(cls, data):

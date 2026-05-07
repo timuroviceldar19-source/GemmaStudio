@@ -32,6 +32,9 @@ Allowed actions:
 - Edit Telegram text, Threads text, Instagram caption, hashtags, alt text, and hooks.
 - Attach, preview, download, and delete local image assets.
 - Track manual posting status for Instagram and Threads.
+- Track revision decisions with a timestamped **Decision Log**.
+- Use the **Asset Manager** to review all local images across all drafts.
+- View production stats and trends on the **Local Analytics** dashboard.
 - Filter drafts by status, content type, and keyword.
 - Seed repeatable demo drafts for quick walkthroughs.
 - Export a draft as a safe local zip package.
@@ -153,6 +156,7 @@ studio/generation_options.py Prompt control normalization
 studio/quality.py       Local package readiness checks
 studio/rendering.py     HTML rendering
 studio/assets.py        Local image asset path safety
+studio/multipart.py     Python 3.13 safe multipart form parser
 studio/exporter.py      Safe zip export generation
 studio/draft_filters.py Dashboard search and summaries
 studio/demo.py          Idempotent demo draft seeding

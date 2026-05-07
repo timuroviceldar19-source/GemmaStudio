@@ -17,6 +17,7 @@ GemmaStudio/
     generation_service.py
     llm_provider.py
     content_validation.py
+    multipart.py
     assets.py
     validators.py
     exporter.py
@@ -131,11 +132,22 @@ Current behavior:
       "url": ""
     }
   },
+  "notes": "",
+  "manual_checklist": {
+    "text_reviewed": false
+  },
+  "decision_log": [
+    {
+      "timestamp": "2026-05-07T12:00:00",
+      "from_status": "draft",
+      "to_status": "approved",
+      "note": "Initial approval."
+    }
+  ],
   "created_at": "2026-05-03T19:30:00",
   "updated_at": "2026-05-03T19:30:00"
-}
-```
-
+  }
+  ```
 ## Security Boundary
 
 Forbidden in MVP:

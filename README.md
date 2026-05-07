@@ -6,13 +6,13 @@ It helps a creator generate, review, edit, export, and manually publish content 
 
 ## Preview
 
-| Dashboard | Analytics |
-|-----------|-----------|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Analytics](docs/screenshots/analytics.png) |
+| Instagram Preview | Threads Preview |
+|-------------------|-----------------|
+| ![Instagram Preview](docs/screenshots/dashboard.png) | ![Threads Preview](docs/screenshots/analytics.png) |
 
-| Asset Manager | Decision Log |
-|---------------|--------------|
-| ![Asset Manager](docs/screenshots/asset_manager.png) | ![Decision Log](docs/screenshots/decision_log.png) |
+| Telegram & Workflow | Editor & Assets |
+|---------------------|-----------------|
+| ![Workflow](docs/screenshots/decision_log.png) | ![Editor](docs/screenshots/asset_manager.png) |
 
 ## Why This Exists
 
